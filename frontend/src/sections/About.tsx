@@ -11,7 +11,8 @@ import './About.css'
 // 2. po prawej opis, liczby i przycisk-pigułka; po lewej, pod nagłówkiem, miniatura ze zdjęciami,
 // 3. przy przewijaniu miniatura "przelatuje" ze swojego miejsca do dużej ramki, która zatrzymuje się
 //    na środku ekranu, z napisem ZOBACZ [→] REALIZACJE (litery przewijają się po najechaniu),
-// Tekst przewija się normalnie (nie jest przyklejony), przyklejona jest tylko duża ramka.
+// Nic nie jest przyklejone: przelot biegnie razem z przewijaniem, a po puszczeniu kółka w połowie
+// strona sama dojeżdża do końca przelotu (albo z powrotem do miniatury).
 // Na komputerze przelot rysuje WebGL (reelMesh.ts): zdjęcie jest płachtą, która rozciąga się po
 // skosie jak u lusion. Ramka w HTML stoi wtedy w pełnym rozmiarze, przezroczysta, i trzyma tylko
 // napis i kliknięcie. Bez WebGL (albo zanim zdjęcie się wczyta) ramka przelatuje jak dawniej.
@@ -30,18 +31,16 @@ const clamp01 = (x: number) => Math.min(1, Math.max(0, x))
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t
 
-// Przelot zaczyna się dopiero, gdy góra dużej ramki dojedzie do tej części wysokości ekranu
-// (1 = od razu, gdy ramka wjeżdża od dołu). Do tego czasu miniatura czeka na środku ekranu.
-const FLY_START = 0.6
-// Przelot na komputerze (WebGL): gdy przewijanie wejdzie w przelot (postęp z przewijania > FLY_GO),
-// zdjęcie samo dolatuje do końca w FLY_TIME sekund, a strona przewija się dalej bez zatrzymania.
-// Po przewinięciu z powrotem przed przelot (postęp < FLY_BACK) zdjęcie samo wraca do miniatury.
-const FLY_GO = 0.2
-const FLY_BACK = 0.05
-const FLY_TIME = 1.4
-// Razem z przelotem strona sama dojeżdża do miejsca, w którym duża ramka stoi na środku ekranu
-// (w górę: do miniatury). Tylko po ruchu kółkiem/touchpadem; każdy kolejny ruch kółka przejmuje
-// przewijanie od razu (bez blokowania), a menu i linki przejeżdżają bez zatrzymania.
+// Przelot biegnie razem z przewijaniem: zaczyna się, gdy góra dużej ramki dojedzie do tej części
+// wysokości ekranu (1 = dół ekranu), i kończy dokładnie wtedy, gdy ramka stoi na środku ekranu.
+// Zdjęcie zawsze ląduje tam, gdzie akurat jest ramka, i cofa się razem z przewijaniem w górę.
+const FLY_START = 0.95
+// zdjęcie dogania przewijanie miękko (większe = ściślej za kółkiem)
+const FOLLOW = 9
+// Dociąganie: gdy użytkownik puści kółko w połowie przelotu, strona sama dojeżdża do końca w tym
+// kierunku, w którym przewijał (w dół: ramka na środku, w górę: miniatura). Kolejny ruch kółka
+// przejmuje przewijanie od razu; menu i linki nie uruchamiają dociągania.
+const SNAP_IDLE = 140 // ms bez ruchu kółka
 const easeInOutSine = (x: number) => -(Math.cos(Math.PI * x) - 1) / 2
 
 /** Tekst rozbity na słowa; każde wjeżdża od dołu z opóźnieniem (--i), gdy sekcja dostanie .is-in */
@@ -108,13 +107,18 @@ export default function About() {
     let gl: ReelMesh | null = null
     let glReady = false
     let raf = 0
-    let anim = 0 // postęp przelotu w WebGL (0 = miniatura, 1 = duża ramka), biegnie sam w czasie
-    let animDir = 0 // 1 = leci do dużej ramki, -1 = wraca do miniatury
+    let anim = 0 // postęp przelotu w WebGL (0 = miniatura, 1 = duża ramka), wygładzony postęp z przewijania
     let lastT = performance.now()
     let near = false
     let disposed = false
 
-    // postęp przelotu: 0 = duża ramka wjeżdża od dołu ekranu, 1 = stoi przyklejona na środku
+    // postęp przelotu: 0 = góra dużej ramki na FLY_START ekranu, 1 = ramka na środku ekranu
+    const progressAt = (stageTop: number, stageH: number) => {
+      const vh = window.innerHeight
+      const startTop = vh * FLY_START
+      const pinnedTop = (vh - stageH) / 2
+      return clamp01((startTop - stageTop) / Math.max(1, startTop - pinnedTop))
+    }
     const measure = () => {
       const slot = slotRef.current
       const stage = stageRef.current
@@ -124,9 +128,7 @@ export default function About() {
       const b = stage.getBoundingClientRect()
       // miniatura jedzie z tekstem do środka ekranu i tam czeka na przelot (jak u lusion)
       const a = { left: s.left, top: Math.max(s.top, (vh - s.height) / 2), width: s.width, height: s.height }
-      const pinnedTop = (vh - b.height) / 2
-      const startTop = vh * FLY_START
-      return { a, b, t: clamp01((startTop - b.top) / Math.max(1, startTop - pinnedTop)) }
+      return { a, b, t: progressAt(b.top, b.height) }
     }
 
     const clearFrame = (frame: HTMLElement) => {
@@ -157,12 +159,10 @@ export default function About() {
       const m = measure()
       if (!gl || !frame || !m || !near || phone.matches) return
       const { a, b, t } = m
-      // przewijanie tylko uruchamia przelot (w dół) albo powrót (w górę); dalej biegnie sam w czasie
-      const prevDir = animDir
-      if (t > FLY_GO) animDir = 1
-      else if (t < FLY_BACK) animDir = -1
-      if (animDir !== prevDir && prevDir !== 0) pullScroll(animDir)
-      anim = clamp01(anim + (animDir * dt) / FLY_TIME)
+      // zdjęcie idzie za przewijaniem z lekkim opóźnieniem (miękko, ale zawsze w tym samym miejscu co ramka)
+      anim += (t - anim) * (1 - Math.exp(-FOLLOW * dt))
+      if (Math.abs(t - anim) < 0.001) anim = t
+      if (import.meta.env.DEV) (window as unknown as { __reel: object }).__reel = { anim, t }
       // napis i przyciemnienie dopiero pod koniec przelotu (jak "Play Reel" u lusion)
       const reel = clamp01((anim - 0.75) / 0.25)
       frame.style.setProperty('--reel', reel.toFixed(3))
@@ -209,26 +209,36 @@ export default function About() {
       })
     }
 
-    // dociąganie przewijania razem z przelotem
+    // dociąganie: po puszczeniu kółka w połowie przelotu strona dojeżdża do końca w kierunku ruchu
     const fine = window.matchMedia('(pointer: fine)').matches
-    let userAt = -Infinity
-    const markUser = () => {
-      userAt = performance.now()
-    }
-    const offVirtual = lenis?.on('virtual-scroll', markUser)
-    const pullScroll = (dir: number) => {
+    let snapTimer = 0
+    let wheelDir = 0
+    const snap = () => {
       const l = lenis
       const stage = stageRef.current
-      const reelEl = stage?.parentElement
-      if (!l || !fine || !stage || !reelEl) return
-      if (performance.now() - userAt > 400) return // przewija menu albo link, nie użytkownik
+      if (!l || !stage || !wheelDir || phone.matches) return
       const vh = window.innerHeight
-      const reelTop = reelEl.getBoundingClientRect().top + window.scrollY
-      // w dół: duża ramka na środku ekranu; w górę: tuż przed początkiem przelotu (miniatura)
-      const target = dir > 0 ? reelTop - (vh - stage.offsetHeight) / 2 : reelTop - vh * FLY_START - 1
-      if ((target - l.scroll) * dir <= 0) return // cel już za nami
-      l.scrollTo(Math.max(0, target), { duration: FLY_TIME, easing: easeInOutSine })
+      const h = stage.offsetHeight
+      // gdzie strona się zatrzyma po wyhamowaniu kółka (cel Lenisa), nie gdzie jest teraz
+      const stageTopNow = stage.getBoundingClientRect().top
+      const stageTopEnd = stageTopNow - (l.targetScroll - l.scroll)
+      const t = progressAt(stageTopEnd, h)
+      if (t <= 0.001 || t >= 0.999) return // poza przelotem albo już na końcu
+      const pinnedTop = (vh - h) / 2
+      const startTop = vh * FLY_START
+      // w dół: ramka na środku ekranu; w górę: tuż przed początkiem przelotu (miniatura)
+      const shift = wheelDir > 0 ? stageTopEnd - pinnedTop : stageTopEnd - startTop - 1
+      const range = startTop - pinnedTop
+      const duration = 0.5 + 0.7 * Math.min(1, Math.abs(shift) / range)
+      l.scrollTo(l.targetScroll + shift, { duration, easing: easeInOutSine })
     }
+    const onWheel = (e: { deltaY: number }) => {
+      if (!fine || still) return
+      if (e.deltaY) wheelDir = Math.sign(e.deltaY)
+      clearTimeout(snapTimer)
+      snapTimer = window.setTimeout(snap, SNAP_IDLE)
+    }
+    const offVirtual = lenis?.on('virtual-scroll', onWheel)
 
     const io = new IntersectionObserver(
       ([en]) => {
@@ -250,6 +260,7 @@ export default function About() {
     return () => {
       disposed = true
       offVirtual?.()
+      clearTimeout(snapTimer)
       io.disconnect()
       cancelAnimationFrame(raf)
       gl?.dispose()
