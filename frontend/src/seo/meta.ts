@@ -143,8 +143,10 @@ export function homeMeta(): PageMeta {
           '@type': 'ImageObject',
           contentUrl: f.url,
           caption: f.alt,
-          creator: { '@id': ORG_ID },
-          copyrightNotice: 'ARCHinLAND',
+          // Google Grafika: autor jako pełny obiekt (samo @id nie jest rozpoznawane) i podpis
+          creator: { '@type': 'Organization', '@id': ORG_ID, name: SITE_NAME, url: `${SITE_URL}/` },
+          creditText: SITE_NAME,
+          copyrightNotice: SITE_NAME,
         })),
       },
     ],
