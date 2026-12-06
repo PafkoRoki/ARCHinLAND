@@ -6,11 +6,10 @@ import Projects from '../sections/Projects'
 import Reviews from '../sections/Reviews'
 import Contact from '../sections/Contact'
 import Footer from '../layout/Footer'
-import { lazy, Suspense, useEffect } from 'react'
+import { useEffect } from 'react'
 import { scrollToTarget } from '../lib/smoothScroll'
 
-// three.js ładowany osobno, żeby nie blokował pierwszego renderu
-const BackgroundModel = lazy(() => import('../sections/BackgroundModel'))
+// Dawny model 3D w tle (BackgroundModel.tsx, shapeCluster.ts) czeka w repozytorium; Hero pokazuje teraz film.
 
 export default function Home() {
   // adres z sekcją (np. /#realizations): przeglądarka próbuje przewinąć, zanim React zbuduje stronę,
@@ -30,9 +29,6 @@ export default function Home() {
       <a href="#about" className="visually-hidden skip-link">
         Przejdź do treści
       </a>
-      <Suspense fallback={null}>
-        <BackgroundModel />
-      </Suspense>
       <Header />
       <main className="page-content">
         <Hero />

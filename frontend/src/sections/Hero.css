@@ -1,14 +1,13 @@
-/* Przypięta scena: wysoka sekcja, w której warstwa obracania stoi w miejscu (sticky) podczas przewijania.
-   --hero-pin = ile ekranów przewijania trwa scena po pierwszym ekranie (oś czasu w Hero.tsx). */
+/* Hero: film przyklejony do góry ekranu przez pierwsze pół ekranu przewijania (--hero-pin),
+   potem odjeżdża w górę, a O nas wjeżdża od dołu. */
 .hero {
-  --hero-pin: 50svh; /* po pół ekranu wjeżdża O nas; bryły rozsypują się od 0.12 do 1.25 ekranu */
+  --hero-pin: 50svh;
 
   position: relative;
   display: grid;
   height: calc(100svh + var(--hero-pin));
 }
 
-/* warstwa przyklejona do góry ekranu, nad modelem 3D (.bg-model, z-index 1) */
 .hero__layer {
   grid-area: 1 / 1;
   align-self: start;
@@ -16,20 +15,31 @@
   top: 0;
   height: 100svh;
   min-height: 560px;
+  overflow: hidden;
+  overflow: clip;
+  background: var(--bg); /* tło filmu po zdekodowaniu to też #f0f0f0 */
+  pointer-events: none;
 }
 
-/* chwytanie brył myszą (rączka tylko nad bryłą) i stuknięcia palcem; palcem w pionie przewijamy */
-.hero__layer--drag {
-  z-index: 2;
-  touch-action: pan-y;
-  user-select: none;
-  -webkit-tap-highlight-color: transparent;
+/* szeroki ekran: film wypełnia cały ekran (dom jest na środku, przycinane są tylko puste brzegi) */
+.hero__video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* dom na 80% wielkości (tło filmu jest takie jak strony, więc brzegi zmniejszonego filmu nie widać) */
+  transform: scale(0.8);
 }
 
-.hero__layer--drag[data-hover='1'] {
-  cursor: grab;
-}
-
-.hero__layer--drag[data-grabbing='1'] {
-  cursor: grabbing;
+/* ekran pionowy (telefon): film szerszy niż ekran i wyśrodkowany, żeby dom zajął prawie całą szerokość */
+@media (max-aspect-ratio: 1/1) {
+  .hero__video {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 152%; /* 80% z 190% */
+    max-width: none; /* globalny reset ogranicza filmy do 100% */
+    height: auto;
+    transform: translate(-50%, -50%);
+  }
 }

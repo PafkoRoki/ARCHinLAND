@@ -1,73 +1,63 @@
-import { PointerEvent, useRef } from 'react'
-import { modelControls } from '../lib/modelControls'
+import { useEffect, useRef } from 'react'
+import { reportModelReady } from '../lib/modelControls'
 import './Hero.css'
 
-// Hero: sam model 3D na całym ekranie od pierwszej chwili (bez napisu, soczewki i podpowiedzi).
-// Przypięta scena (odległości w wysokościach ekranu, liczone od góry strony):
-//   od 0         bryły stoją; myszą można chwycić pojedynczą bryłę i ją rzucić, palcem stuknąć
-//   0.12 → 1.25  bryły rozsypują się poza ekran (SCATTER_* w BackgroundModel)
-//   0.5          koniec przypięcia (--hero-pin w Hero.css): O nas wjeżdża od dołu na model
-const TAP_MS = 300 // stuknięcie: krótsze niż tyle…
-const TAP_MOVE = 10 // …i bez przesunięcia palca o więcej niż tyle px (inaczej to przewijanie)
+// Hero: film z drukowaniem domu w 3D na całym ekranie (zamiast dawnego modelu 3D, BackgroundModel).
+// Tło filmu (#f1f1f1) jest prawie takie jak tło strony, więc film nie ma widocznych brzegów.
+// Film rusza raz, gdy zejdzie plansza ładowania, i zatrzymuje się na ostatniej klatce (gotowy dom).
+// Plansza ładowania czeka na sygnał "gotowe" (reportModelReady), który wysyłamy, gdy film da się odtworzyć.
+// Przy ograniczonym ruchu zostaje sam plakat (ostatnia klatka), bez odtwarzania.
+const PLAY_DELAY_MS = 700 // plansza ładowania schodzi jeszcze chwilę po sygnale "gotowe"
 
 export default function Hero() {
-  const layer = useRef<HTMLDivElement>(null)
-  const touch = useRef<{ x: number; y: number; t: number } | null>(null)
+  const videoRef = useRef<HTMLVideoElement>(null)
 
-  const onDown = (e: PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType === 'mouse') {
-      // mysz: chwyt tylko nad bryłą (BackgroundModel sprawdza to w każdej klatce)
-      if (!modelControls.hoverShape) return
-      modelControls.grab = { x: e.clientX, y: e.clientY }
-      e.currentTarget.setPointerCapture(e.pointerId)
-      e.currentTarget.dataset.grabbing = '1'
-    } else {
-      // palec: zapamiętaj, żeby rozpoznać stuknięcie (przewijania nie blokujemy: touch-action pan-y)
-      touch.current = { x: e.clientX, y: e.clientY, t: performance.now() }
+  useEffect(() => {
+    const video = videoRef.current
+    if (!video) return
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    let timer = 0
+    const ready = () => {
+      reportModelReady()
+      if (still) return
+      timer = window.setTimeout(() => {
+        video.play().catch(() => {
+          // przeglądarka zablokowała odtwarzanie: zostaje plakat z gotowym domem
+        })
+      }, PLAY_DELAY_MS)
     }
-  }
-  const onMove = (e: PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType !== 'mouse') return
-    if (modelControls.grab) modelControls.grab = { x: e.clientX, y: e.clientY }
-    e.currentTarget.dataset.hover = modelControls.hoverShape ? '1' : '0'
-  }
-  const onUp = (e: PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType === 'mouse') {
-      modelControls.grab = null
-      delete e.currentTarget.dataset.grabbing
-      return
+    if (video.readyState >= 2) ready()
+    else video.addEventListener('loadeddata', ready, { once: true })
+    // bez filmu (błąd sieci, stara przeglądarka) strona i tak się pokaże
+    video.addEventListener('error', reportModelReady, { once: true })
+    return () => {
+      clearTimeout(timer)
+      video.removeEventListener('loadeddata', ready)
+      video.removeEventListener('error', reportModelReady)
     }
-    const start = touch.current
-    touch.current = null
-    if (!start) return
-    const quick = performance.now() - start.t < TAP_MS
-    const still = Math.hypot(e.clientX - start.x, e.clientY - start.y) < TAP_MOVE
-    if (quick && still) modelControls.taps.push({ x: e.clientX, y: e.clientY })
-  }
-  const onCancel = () => {
-    // przeglądarka przejęła palec do przewijania albo mysz wyszła poza okno
-    touch.current = null
-    modelControls.grab = null
-    if (layer.current) delete layer.current.dataset.grabbing
-  }
+  }, [])
 
   return (
     <section id="top" className="hero" aria-labelledby="hero-title">
-      {/* nagłówek strony tylko dla wyszukiwarek i czytników ekranu (na ekranie jest sam model) */}
+      {/* nagłówek strony tylko dla wyszukiwarek i czytników ekranu (na ekranie jest sam film) */}
       <h1 id="hero-title" className="visually-hidden">
         ARCHinLAND: Architecture in Land Development. Biuro architektoniczne Andrzej Kurka, Kamień Pomorski, od 1991
       </h1>
 
-      {/* warstwa nad modelem: chwytanie brył myszą, stuknięcia palcem */}
-      <div
-        ref={layer}
-        className="hero__layer hero__layer--drag"
-        onPointerDown={onDown}
-        onPointerMove={onMove}
-        onPointerUp={onUp}
-        onPointerCancel={onCancel}
-        onLostPointerCapture={onCancel}
-      />
+      <div className="hero__layer" aria-hidden="true">
+        <video
+          ref={videoRef}
+          className="hero__video"
+          poster="/hero/archinland-hero-poster.jpg"
+          muted
+          playsInline
+          preload="auto"
+          disablePictureInPicture
+        >
+          <source src="/hero/archinland-hero.webm" type="video/webm" />
+          <source src="/hero/archinland-hero.mp4" type="video/mp4" />
+        </video>
+      </div>
     </section>
   )
 }
