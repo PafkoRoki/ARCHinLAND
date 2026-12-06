@@ -23,6 +23,8 @@
 
 /* szeroki ekran: film wypełnia cały ekran (dom jest na środku, przycinane są tylko puste brzegi) */
 .hero__video {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
@@ -34,7 +36,7 @@
 /* ekran pionowy (telefon): film szerszy niż ekran i wyśrodkowany, żeby dom zajął prawie całą szerokość */
 @media (max-aspect-ratio: 1/1) {
   .hero__video {
-    position: absolute;
+    inset: auto;
     top: 50%;
     left: 50%;
     width: 152%; /* 80% z 190% */
@@ -42,4 +44,13 @@
     height: auto;
     transform: translate(-50%, -50%);
   }
+}
+
+/* płótno z ziarnem pojawia się nad filmem, gdy ma pierwszą klatkę (do tego czasu widać plakat filmu) */
+.hero__grain {
+  opacity: 0;
+}
+
+.hero__grain.is-on {
+  opacity: 1;
 }
