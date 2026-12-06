@@ -1,18 +1,12 @@
-/* Hero: film przyklejony do góry ekranu przez pierwsze pół ekranu przewijania (--hero-pin),
-   potem odjeżdża w górę, a O nas wjeżdża od dołu. */
+/* Hero: film na jeden ekran; przewija się razem ze stroną (bez przyklejania), O nas jest zaraz pod nim. */
 .hero {
-  --hero-pin: 50svh;
-
   position: relative;
   display: grid;
-  height: calc(100svh + var(--hero-pin));
 }
 
 .hero__layer {
   grid-area: 1 / 1;
-  align-self: start;
-  position: sticky;
-  top: 0;
+  position: relative;
   height: 100svh;
   min-height: 560px;
   overflow: hidden;
