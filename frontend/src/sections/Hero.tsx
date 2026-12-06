@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { reportModelReady } from '../lib/modelControls'
+import { createHeroGrain } from './heroGrain'
 import './Hero.css'
 
 // Hero: film z drukowaniem domu w 3D na całym ekranie (zamiast dawnego modelu 3D, BackgroundModel).
@@ -11,6 +12,16 @@ const PLAY_DELAY_MS = 700 // plansza ładowania schodzi jeszcze chwilę po sygna
 
 export default function Hero() {
   const videoRef = useRef<HTMLVideoElement>(null)
+  const canvasRef = useRef<HTMLCanvasElement>(null) // film z ziarnem (WebGL), leży dokładnie na filmie
+
+  // ziarno tylko na domu i cieniach (heroGrain.ts); bez WebGL zostaje zwykły film
+  useEffect(() => {
+    const video = videoRef.current
+    const canvas = canvasRef.current
+    if (!video || !canvas) return
+    const grain = createHeroGrain(canvas, video, () => canvas.classList.add('is-on'))
+    return () => grain?.dispose()
+  }, [])
 
   useEffect(() => {
     const video = videoRef.current
@@ -57,6 +68,7 @@ export default function Hero() {
           <source src="/hero/archinland-hero.webm" type="video/webm" />
           <source src="/hero/archinland-hero.mp4" type="video/mp4" />
         </video>
+        <canvas ref={canvasRef} className="hero__video hero__grain" />
       </div>
     </section>
   )
