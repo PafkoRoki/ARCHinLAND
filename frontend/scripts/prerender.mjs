@@ -49,6 +49,8 @@ function render(page) {
   }
   const extraHead = [
     `<meta property="og:image:alt" content="${attr(page.imageAlt)}" />`,
+    // strona główna: plakat filmu w Hero (gotowy dom) pobierany od razu, przed zdjęciami niżej na stronie
+    ...(page.path === '/' ? ['<link rel="preload" as="image" href="/hero/archinland-hero-poster.jpg" fetchpriority="high" />'] : []),
     ...page.jsonLd.map((data) => `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`),
   ].join('\n    ')
   html = html.replace('</head>', () => `    ${extraHead}\n  </head>`)
