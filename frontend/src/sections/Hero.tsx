@@ -1,14 +1,18 @@
 import { useEffect, useRef } from 'react'
-import { LOADER_MAX_WAIT_MS, reportModelReady } from '../lib/modelControls'
+import { HERO_VIDEO_MAX_WAIT_MS, reportModelReady } from '../lib/modelControls'
 import { createHeroGrain } from './heroGrain'
 import './Hero.css'
 
 // Hero: film z drukowaniem domu w 3D na całym ekranie (zamiast dawnego modelu 3D, BackgroundModel).
-// Tło filmu (#f1f1f1) jest prawie takie jak tło strony, więc film nie ma widocznych brzegów.
-// Film rusza raz, gdy zejdzie plansza ładowania, i zatrzymuje się na ostatniej klatce (gotowy dom).
-// Plansza ładowania czeka na sygnał "gotowe" (reportModelReady), który wysyłamy, gdy film da się odtworzyć.
-// Przy ograniczonym ruchu zostaje sam plakat (ostatnia klatka), bez odtwarzania.
-const PLAY_DELAY_MS = 700 // plansza ładowania schodzi jeszcze chwilę po sygnale "gotowe"
+// Tło filmu jest takie jak tło strony (#f0f0f0), więc film nie ma widocznych brzegów.
+// Kolejność przy wejściu na stronę (żeby jak najszybciej dało się przewijać i klikać):
+//  1. Hero jest narysowane: sygnał 'gotowe' (reportModelReady), plansza ładowania od razu schodzi falą,
+//  2. film wczytuje się w tle i rusza w trakcie fali od pustego tła (dom się drukuje),
+//  3. gdy film nie zdąży w HERO_VIDEO_MAX_WAIT_MS (wolne łącze), przerywamy jego pobieranie
+//     i pokazujemy plakat z gotowym domem (bez późnego przeskoku do pustej klatki).
+// Przy ograniczonym ruchu albo zablokowanym odtwarzaniu też zostaje sam plakat.
+const POSTER = '/hero/archinland-hero-poster.jpg'
+const PLAY_DELAY_MS = 600 // film rusza chwilę po wczytaniu, gdy fala już odsłania Hero
 
 export default function Hero() {
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -27,39 +31,46 @@ export default function Hero() {
     const video = videoRef.current
     if (!video) return
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    // zamiast filmu sam plakat; pobieranie filmu przerwane (mniej danych na telefonie)
+    const showPoster = () => {
+      video.poster = POSTER
+      video.querySelectorAll('source').forEach((s) => s.remove())
+      video.load()
+    }
+
+    // 1. Hero narysowane: plansza ładowania może schodzić
+    let raf = requestAnimationFrame(() => {
+      raf = requestAnimationFrame(() => reportModelReady())
+    })
+
+    if (still) {
+      showPoster()
+      return () => cancelAnimationFrame(raf)
+    }
+
     let timer = 0
-    // film nie zdążył przed zejściem planszy (wolne łącze): przerywamy pobieranie (2,6 MB mniej
-    // dla telefonu) i zostaje plakat z gotowym domem, bez przeskoku do pustej pierwszej klatki
+    // 3. film nie zdążył: plakat z gotowym domem
     const late = window.setTimeout(() => {
       if (video.readyState >= 2) return
       video.removeEventListener('loadeddata', ready)
-      video.querySelectorAll('source').forEach((s) => s.remove())
-      video.load()
-      reportModelReady()
-    }, LOADER_MAX_WAIT_MS)
+      showPoster()
+    }, HERO_VIDEO_MAX_WAIT_MS)
+    // 2. film gotowy: rusza w trakcie fali
     const ready = () => {
       clearTimeout(late)
-      reportModelReady()
-      if (still) return
       timer = window.setTimeout(() => {
         video.play().catch(() => {
-          // przeglądarka zablokowała odtwarzanie: zostaje plakat z gotowym domem
+          video.poster = POSTER // przeglądarka zablokowała odtwarzanie
         })
       }, PLAY_DELAY_MS)
     }
     if (video.readyState >= 2) ready()
     else video.addEventListener('loadeddata', ready, { once: true })
-    // bez filmu (błąd sieci, stara przeglądarka) strona i tak się pokaże
-    // (przy kilku <source> błąd dostaje ostatnie źródło, nie sam film)
-    const lastSource = video.querySelector('source:last-of-type')
-    video.addEventListener('error', reportModelReady, { once: true })
-    lastSource?.addEventListener('error', reportModelReady, { once: true })
     return () => {
+      cancelAnimationFrame(raf)
       clearTimeout(timer)
       clearTimeout(late)
       video.removeEventListener('loadeddata', ready)
-      video.removeEventListener('error', reportModelReady)
-      lastSource?.removeEventListener('error', reportModelReady)
     }
   }, [])
 
@@ -74,7 +85,6 @@ export default function Hero() {
         <video
           ref={videoRef}
           className="hero__video"
-          poster="/hero/archinland-hero-poster.jpg"
           muted
           playsInline
           preload="auto"
