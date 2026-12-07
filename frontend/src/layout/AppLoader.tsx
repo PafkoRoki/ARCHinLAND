@@ -6,7 +6,7 @@ import {
   useState,
 } from 'react'
 import { gsap } from 'gsap'
-import { LOADER_MAX_WAIT_MS, modelReady } from '../lib/modelControls'
+import { modelReady } from '../lib/modelControls'
 import './AppLoader.css'
 
 const NUM_POINTS = 5
@@ -14,11 +14,11 @@ const DELAY_POINTS_MAX = 0.25
 const DELAY_PER_PATH = 0.2
 const DURATION = 1.2 // fala schodzi szybciej (wcześniej 1.9 s), żeby strona była wcześniej widoczna
 
-// Na stronie głównej ekran ładowania czeka na film w Hero, ale nie dłużej niż MAX_WAIT_MS:
-// przy wolnym łączu (telefon) strona pokazuje się od razu z plakatem gotowego domu.
-const MAX_WAIT_MS = LOADER_MAX_WAIT_MS
-// po wczytaniu filmu krótka chwila, zanim plansza zacznie schodzić
-const BAR_FINISH_MS = 150
+// Na stronie głównej plansza czeka tylko, aż Hero się narysuje (sygnał z Hero.tsx), nie na film:
+// strona ma jak najszybciej przyjmować kliknięcia i przewijanie. Film dochodzi w trakcie fali.
+const MAX_WAIT_MS = 1000
+// po sygnale krótka chwila, zanim plansza zacznie schodzić
+const BAR_FINISH_MS = 100
 // na model czekamy tylko przy wejściu na górę strony głównej — z adresem sekcji
 // (np. /#realizations) model jest poza ekranem, więc nie ma na co czekać
 const isHome = () => window.location.pathname === '/' && !window.location.hash
@@ -232,10 +232,12 @@ function AppLoader() {
   const start = useMemo(waitForPage, [])
   const loaderRef = useRef<HTMLDivElement>(null)
 
+  // strona jest zablokowana tylko do startu fali: w trakcie schodzenia planszy można już
+  // przewijać i klikać (plansza nie łapie wtedy kliknięć)
   useLayoutEffect(() => {
-    if (!isVisible || !loaderRef.current) return
+    if (!isWaiting || !loaderRef.current) return
     return blockSiblings(loaderRef.current)
-  }, [isVisible])
+  }, [isWaiting])
 
   const handleStart = useCallback(() => {
     setIsWaiting(false)
@@ -250,7 +252,7 @@ function AppLoader() {
   }
 
   return (
-    <div ref={loaderRef} className="app-loader" style={{ position: 'fixed', inset: 0, zIndex: 9999 }}>
+    <div ref={loaderRef} className="app-loader" style={{ position: 'fixed', inset: 0, zIndex: 9999, pointerEvents: isWaiting ? 'auto' : 'none' }}>
       <p className="visually-hidden" role="status">
         {isWaiting ? 'Wczytywanie strony…' : 'Strona wczytana'}
       </p>
