@@ -46,8 +46,8 @@ const VIDEO_H = 1080
 export type HeroGrain = { dispose: () => void }
 
 /**
- * Rysuje film z ziarnem na płótnie. `onFirstFrame` dostaje sygnał, gdy płótno ma już obraz
- * (wtedy można je pokazać nad filmem). Zwraca null bez WebGL: zostaje zwykły film.
+ * Rysuje film z ziarnem na płótnie. `onFirstFrame` dostaje sygnał, gdy film ruszył i płótno ma już
+ * jego obraz (wtedy można je pokazać nad filmem). Zwraca null bez WebGL: zostaje zwykły film.
  */
 export function createHeroGrain(
   canvas: HTMLCanvasElement,
@@ -106,6 +106,7 @@ export function createHeroGrain(
   let lastGrain = 0
   let seed = 0
   let hasFrame = false
+  let shown = false // czy płótno już zasłania film (patrz niżej)
   let drawn = false
   let visible = true
   let lastVideoTime = -1
@@ -127,8 +128,12 @@ export function createHeroGrain(
       gl.uniform1f(uSeed, seed)
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
       drawn = true
-      if (!hasFrame) {
-        hasFrame = true
+      hasFrame = true
+      // pierwsza klatka filmu to samo puste tło (dom dopiero się drukuje), a pod płótnem jest plakat
+      // z gotowym domem: płótno pokazujemy dopiero, gdy film naprawdę ruszył. Gdy odtwarzanie się
+      // nie uda (blokada, ograniczony ruch), zostaje plakat zamiast pustego ekranu.
+      if (!shown && video.currentTime > 0) {
+        shown = true
         onFirstFrame()
       }
     }

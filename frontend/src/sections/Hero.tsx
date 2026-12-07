@@ -40,11 +40,15 @@ export default function Hero() {
     if (video.readyState >= 2) ready()
     else video.addEventListener('loadeddata', ready, { once: true })
     // bez filmu (błąd sieci, stara przeglądarka) strona i tak się pokaże
+    // (przy kilku <source> błąd dostaje ostatnie źródło, nie sam film)
+    const lastSource = video.querySelector('source:last-of-type')
     video.addEventListener('error', reportModelReady, { once: true })
+    lastSource?.addEventListener('error', reportModelReady, { once: true })
     return () => {
       clearTimeout(timer)
       video.removeEventListener('loadeddata', ready)
       video.removeEventListener('error', reportModelReady)
+      lastSource?.removeEventListener('error', reportModelReady)
     }
   }, [])
 
