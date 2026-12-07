@@ -18,6 +18,10 @@ let lastProgress = 0
 let isReady = false
 let resolveReady: () => void = () => {}
 
+/** Najdłużej tyle plansza ładowania czeka na film w Hero. Film, który nie zdąży, nie jest
+ *  odtwarzany (zostaje plakat z gotowym domem), żeby po zejściu planszy obraz nie przeskakiwał. */
+export const LOADER_MAX_WAIT_MS = 2000
+
 /** Spełnia się, gdy model jest wczytany i narysowany (albo wczytywanie się nie udało). */
 export const modelReady = new Promise<void>((resolve) => {
   resolveReady = resolve

@@ -6,20 +6,19 @@ import {
   useState,
 } from 'react'
 import { gsap } from 'gsap'
-import { modelReady } from '../lib/modelControls'
+import { LOADER_MAX_WAIT_MS, modelReady } from '../lib/modelControls'
 import './AppLoader.css'
 
 const NUM_POINTS = 5
-const DELAY_POINTS_MAX = 0.3
-const DELAY_PER_PATH = 0.25
-const DURATION = 1.9
+const DELAY_POINTS_MAX = 0.25
+const DELAY_PER_PATH = 0.2
+const DURATION = 1.2 // fala schodzi szybciej (wcześniej 1.9 s), żeby strona była wcześniej widoczna
 
-// Na stronie głównej ekran ładowania czeka na model 3D (BackgroundModel),
-// ale nie dłużej niż MAX_WAIT_MS — przy wolnym łączu strona pokazuje się bez modelu,
-// a model dorysowuje się w soczewce, gdy dojdzie (plik ma ~8.6 MB).
-const MAX_WAIT_MS = 4000
-// po wczytaniu modelu krótka chwila, zanim plansza zacznie schodzić
-const BAR_FINISH_MS = 450
+// Na stronie głównej ekran ładowania czeka na film w Hero, ale nie dłużej niż MAX_WAIT_MS:
+// przy wolnym łączu (telefon) strona pokazuje się od razu z plakatem gotowego domu.
+const MAX_WAIT_MS = LOADER_MAX_WAIT_MS
+// po wczytaniu filmu krótka chwila, zanim plansza zacznie schodzić
+const BAR_FINISH_MS = 150
 // na model czekamy tylko przy wejściu na górę strony głównej — z adresem sekcji
 // (np. /#realizations) model jest poza ekranem, więc nie ma na co czekać
 const isHome = () => window.location.pathname === '/' && !window.location.hash

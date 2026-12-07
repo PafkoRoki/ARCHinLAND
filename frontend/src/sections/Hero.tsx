@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { reportModelReady } from '../lib/modelControls'
+import { LOADER_MAX_WAIT_MS, reportModelReady } from '../lib/modelControls'
 import { createHeroGrain } from './heroGrain'
 import './Hero.css'
 
@@ -28,7 +28,17 @@ export default function Hero() {
     if (!video) return
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     let timer = 0
+    // film nie zdążył przed zejściem planszy (wolne łącze): przerywamy pobieranie (2,6 MB mniej
+    // dla telefonu) i zostaje plakat z gotowym domem, bez przeskoku do pustej pierwszej klatki
+    const late = window.setTimeout(() => {
+      if (video.readyState >= 2) return
+      video.removeEventListener('loadeddata', ready)
+      video.querySelectorAll('source').forEach((s) => s.remove())
+      video.load()
+      reportModelReady()
+    }, LOADER_MAX_WAIT_MS)
     const ready = () => {
+      clearTimeout(late)
       reportModelReady()
       if (still) return
       timer = window.setTimeout(() => {
@@ -46,6 +56,7 @@ export default function Hero() {
     lastSource?.addEventListener('error', reportModelReady, { once: true })
     return () => {
       clearTimeout(timer)
+      clearTimeout(late)
       video.removeEventListener('loadeddata', ready)
       video.removeEventListener('error', reportModelReady)
       lastSource?.removeEventListener('error', reportModelReady)

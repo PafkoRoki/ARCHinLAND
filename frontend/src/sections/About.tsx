@@ -196,9 +196,13 @@ export default function About() {
       domStep()
     }
 
-    // WebGL tylko na komputerze; three.js jest już na stronie (bryły w Hero), więc nic nie dochodzi
-    const canvas = canvasRef.current
-    if (!still && canvas && PHOTO) {
+    // WebGL tylko na komputerze: na telefonie nie pobieramy three.js ani dużego zdjęcia do płachty
+    // (telefon ma zwykłą ramkę, więc to tylko spowalniało wczytywanie strony)
+    let glRequested = false
+    const ensureGl = () => {
+      const canvas = canvasRef.current
+      if (glRequested || still || phone.matches || !canvas || !PHOTO) return
+      glRequested = true
       const url = PHOTO.image
       import('./reelMesh').then(({ createReelMesh }) => {
         if (disposed) return
@@ -207,6 +211,11 @@ export default function About() {
           update()
         })
       })
+    }
+    ensureGl()
+    const onPhoneChange = () => {
+      ensureGl() // np. okno poszerzone z telefonu do komputera
+      update()
     }
 
     // dociąganie: po puszczeniu kółka w połowie przelotu strona dojeżdża do końca w kierunku ruchu
@@ -256,7 +265,7 @@ export default function About() {
     update()
     window.addEventListener('scroll', update, { passive: true })
     window.addEventListener('resize', onResize)
-    phone.addEventListener('change', update)
+    phone.addEventListener('change', onPhoneChange)
     return () => {
       disposed = true
       offVirtual?.()
@@ -266,7 +275,7 @@ export default function About() {
       gl?.dispose()
       window.removeEventListener('scroll', update)
       window.removeEventListener('resize', onResize)
-      phone.removeEventListener('change', update)
+      phone.removeEventListener('change', onPhoneChange)
     }
   }, [])
 
