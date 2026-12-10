@@ -1,3 +1,5 @@
 # Cloudflare Pages. Strona ma 404.html (scripts/prerender.mjs), więc adresy bez pliku dostają 404.
-# Katalog projektów (za hasłem) to jedna aplikacja dla wszystkich /projekty/<slug> — serwujemy projekty.html.
-/projekty/*  /projekty  200
+# Katalog projektów (za hasłem) to jedna aplikacja dla wszystkich /projekty/<slug>: serwujemy projekty.html.
+# Tylko jeden poziom (:slug), bo głębsze adresy to pliki projektów (rysunki, PDF w public/projekty/...),
+# które muszą przyjść jako pliki; reguła z * podmieniała je na stronę katalogu.
+/projekty/:slug  /projekty  200
