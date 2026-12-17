@@ -1,9 +1,22 @@
 import IgorImage1 from '../assets/projekty/Igor1.jpg'
+import IgorGarazImage from '../assets/projekty/Igor-garaz.jpg'
+import IgorBlizniakImage from '../assets/projekty/Igor-blizniak.jpg'
+import IgorSzeregowiecImage from '../assets/projekty/Igor-szeregowiec.jpg'
 import DorotaImage1 from '../assets/projekty/Dorota1.jpg'
 import nastjaImage1 from '../assets/projekty/Nastja1.jpg'
+import NastjaGarazImage from '../assets/projekty/Nastja-garaz.jpg'
+import NastjaBlizniakImage from '../assets/projekty/Nastja-blizniak.jpg'
+import NastjaSzeregowiecImage from '../assets/projekty/Nastja-szeregowiec.jpg'
 import ErykImage1 from '../assets/projekty/Eryk1.jpg'
 import ErykImage6 from '../assets/projekty/Eryk6.jpg'
+import ErykGarazImage from '../assets/projekty/Eryk-garaz.jpg'
+import ErykBlizniakImage from '../assets/projekty/Eryk-blizniak.jpg'
+import ErykSzeregowiecImage from '../assets/projekty/Eryk-szeregowiec.jpg'
 import DarekImage1 from '../assets/projekty/Darek1.jpg'
+import BorysImage1 from '../assets/projekty/Borys1.jpg'
+import BorysGarazImage from '../assets/projekty/Borys-garaz.jpg'
+import BorysBlizniakImage from '../assets/projekty/Borys-blizniak.jpg'
+import BorysSzeregowiecImage from '../assets/projekty/Borys-szeregowiec.jpg'
 
 export interface Project {
   id: string;
@@ -89,10 +102,94 @@ export interface Project {
 
   // URL do PDF z rysunkami (z watermarkiem) do pobrania
   drawingsPdfUrl?: string;
+
+  // Wersje domu (patrz withVariants niżej): family = slug wersji podstawowej
+  family?: string;
+  variant?: Variant;
+}
+
+// Domy z katalogu mają po 4 wersje. Każda wersja to osobna karta i osobny adres:
+//   /projekty/eryk, /projekty/eryk-z-garazem, /projekty/eryk-blizniak, /projekty/eryk-szeregowiec
+export type Variant = "podstawowy" | "garaz" | "blizniak" | "szeregowiec";
+
+export const VARIANTS: Variant[] = ["podstawowy", "garaz", "blizniak", "szeregowiec"];
+
+export const VARIANT_LABELS: Record<Variant, string> = {
+  podstawowy: "Podstawowy",
+  garaz: "Z garażem",
+  blizniak: "Bliźniak",
+  szeregowiec: "Szeregowiec",
+};
+
+const VARIANT_NAME: Record<Variant, string> = {
+  podstawowy: "",
+  garaz: " z garażem",
+  blizniak: " bliźniak",
+  szeregowiec: " szeregowiec",
+};
+
+const VARIANT_SLUG: Record<Variant, string> = {
+  podstawowy: "",
+  garaz: "-z-garazem",
+  blizniak: "-blizniak",
+  szeregowiec: "-szeregowiec",
+};
+
+const VARIANT_ID: Record<Variant, string> = {
+  podstawowy: "",
+  garaz: "-g",
+  blizniak: "-b",
+  szeregowiec: "-s",
+};
+
+/** Adres osadzenia modelu ze Sketchfaba (konto ARCHinLAND) po jego identyfikatorze. */
+const sketchfab = (uid: string) =>
+  `https://sketchfab.com/models/${uid}/embed?autostart=0&annotations_visible=0&preload=0&transparent=0&ui_theme=dark`;
+
+/** Własne zdjęcie wersji: zdjęcie na karcie i jedyna wizualizacja w galerii. */
+const photo = (image: string): Partial<Project> => ({
+  image,
+  gallery: { visualizations: [image], floorPlans: [], elevations: [] },
+});
+
+/**
+ * Z wersji podstawowej robi 4 wersje domu. Każda bierze dane podstawowej, a różnice wpisuje się
+ * w `overrides` (np. inna powierzchnia, zdjęcie, rysunki dla bliźniaka).
+ * Rysunki i PDF podstawowej wersji zostają tylko przy niej, bo dotyczą wolnostojącego domu bez garażu;
+ * pozostałe wersje pokazują swoje rysunki dopiero, gdy wpisze się je w overrides.
+ * Dopóki wersja nie ma własnego zdjęcia, pokazuje zdjęcie podstawowej.
+ */
+function withVariants(
+  base: Project,
+  overrides: Partial<Record<Variant, Partial<Project>>> = {}
+): Project[] {
+  return VARIANTS.map((variant) => {
+    const own: Partial<Project> =
+      variant === "podstawowy"
+        ? {}
+        : {
+            garage: variant === "garaz" ? 1 : 0,
+            garageArea: undefined,
+            floorRooms: undefined,
+            plotImage: undefined,
+            drawingsPdfUrl: undefined,
+            gallery: { visualizations: base.gallery.visualizations, floorPlans: [], elevations: [] },
+          };
+    return {
+      ...base,
+      ...own,
+      ...overrides[variant],
+      id: base.id + VARIANT_ID[variant],
+      name: base.name + VARIANT_NAME[variant],
+      slug: base.slug + VARIANT_SLUG[variant],
+      family: base.slug,
+      variant,
+    };
+  });
 }
 
 export const projects: Project[] = [
-  {
+  ...withVariants({
     id: "e-001",
     name: "ERYK",
     slug: "eryk",
@@ -131,12 +228,16 @@ export const projects: Project[] = [
       ],
     },
     drawingsPdfUrl: "/projekty/eryk/Eryk-rysunki.pdf",
-  },
-  
-  {
+  }, {
+    garaz: { ...photo(ErykGarazImage), sketchfabUrl: sketchfab("27db819af7ed47c5a51f2d3c60287f42") },
+    blizniak: { ...photo(ErykBlizniakImage), sketchfabUrl: sketchfab("9428a9ac0e604b169f5aa740f9d9b25b") },
+    szeregowiec: { ...photo(ErykSzeregowiecImage), sketchfabUrl: sketchfab("6407c0561baa4ca0ba9b9261698930c3") },
+  }),
+
+  ...withVariants({
     id: "i-001",
-    name: "IGOR z garażem",
-    slug: "igor-z-garazem",
+    name: "IGOR",
+    slug: "igor",
     category: "do 70m²",
     image: IgorImage1,
     usableArea: 93.77,
@@ -147,8 +248,7 @@ export const projects: Project[] = [
     rooms: 3,
     roofType: "▲",
     roofAngle: 45,
-    garage: 1,
-    garageArea: 24.08,
+    garage: 0,
     boilerRoomArea: 5.74,
     plotWidth: 22,
     plotLength: 30,
@@ -159,12 +259,46 @@ export const projects: Project[] = [
       floorPlans: [],
       elevations: [],
     },
-  },
+  }, {
+    garaz: { garageArea: 24.08, ...photo(IgorGarazImage) },
+    blizniak: { ...photo(IgorBlizniakImage), sketchfabUrl: sketchfab("4aad425d335b482b89b87696461f08bd") },
+    szeregowiec: { ...photo(IgorSzeregowiecImage), sketchfabUrl: sketchfab("e6ea181b1cc4450a83f27f4236204b0a") },
+  }),
 
-  {
+  ...withVariants({
+    id: "b-001",
+    name: "BORYS",
+    slug: "borys",
+    category: "do 70m²",
+    image: BorysImage1,
+    usableArea: 90.26,
+    buildingArea: 69.91,
+    residentialArea: 90.26,
+    totalArea: 93.77,
+    floors: 2,
+    rooms: 3,
+    roofType: "▲",
+    roofAngle: 40,
+    garage: 0,
+    plotWidth: 20,
+    plotLength: 28,
+    standard: "WT 2021",
+    sketchfabUrl: sketchfab("eee6c4333c9c4a588641c4afdc9ec1ad"),
+    gallery: {
+      visualizations: [BorysImage1],
+      floorPlans: [],
+      elevations: [],
+    },
+  }, {
+    garaz: { ...photo(BorysGarazImage), sketchfabUrl: sketchfab("01c216d79d5144a2b156ea12f1a5387d") },
+    blizniak: { ...photo(BorysBlizniakImage), sketchfabUrl: sketchfab("1efe0e6842bb4ed6b70002f1484f770a") },
+    szeregowiec: { ...photo(BorysSzeregowiecImage), sketchfabUrl: sketchfab("f5818c9fa08c45d08c59ef0acbd6597b") },
+  }),
+
+  ...withVariants({
     id: "n-001",
-    name: "NASTJA z garażem",
-    slug: "nastja-z-garazem",
+    name: "NASTJA",
+    slug: "nastja",
     category: "do 70m²",
     image: nastjaImage1,
     usableArea: 93.77,
@@ -175,7 +309,7 @@ export const projects: Project[] = [
     rooms: 3,
     roofType: "▲",
     roofAngle: 30,
-    garage: 1,
+    garage: 0,
     plotWidth: 22,
     plotLength: 30,
     standard: "WT 2021",
@@ -185,7 +319,11 @@ export const projects: Project[] = [
       floorPlans: [],
       elevations: [],
     },
-  },
+  }, {
+    garaz: photo(NastjaGarazImage),
+    blizniak: { ...photo(NastjaBlizniakImage), sketchfabUrl: sketchfab("c321a51408534476be549744cc740380") },
+    szeregowiec: { ...photo(NastjaSzeregowiecImage), sketchfabUrl: sketchfab("bde3592fada8476785199cd50f27a119") },
+  }),
 
   {
     id: "d-001",

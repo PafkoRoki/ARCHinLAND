@@ -59,8 +59,8 @@
 .catalogToolbar {
   display: grid;
   grid-template-columns:
-    minmax(250px, 2fr)
-    repeat(5, minmax(130px, 1fr))
+    minmax(200px, 2fr)
+    repeat(6, minmax(110px, 1fr))
     minmax(150px, 1.2fr);
   gap: 8px;
   padding: 8px;

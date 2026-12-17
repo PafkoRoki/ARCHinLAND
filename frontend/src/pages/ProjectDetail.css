@@ -87,6 +87,39 @@
    TOP SECTION - Galeria + Specs
    ======================================== */
 
+/* Wersje domu: podstawowy, z garażem, bliźniak, szeregowiec */
+.projectDetail__variants {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: min(1200px, calc(100% - 48px));
+  margin: -16px auto 32px;
+}
+
+.projectDetail__variants a,
+.projectDetail__variants span {
+  padding: 10px 18px;
+  border: 1px solid #d6d6d6;
+  color: #444;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+
+.projectDetail__variants a:hover {
+  border-color: #111;
+  color: #111;
+}
+
+.projectDetail__variants .isActive {
+  border-color: #111;
+  background: #111;
+  color: #fff;
+}
+
 .projectDetail__top {
   display: grid;
   grid-template-columns: 1fr 320px;

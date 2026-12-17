@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { MdOutlineBed, MdOutlineGarage, MdOutlineStairs } from "react-icons/md";
-import type { Project } from "../data/projects";
+import { VARIANT_LABELS, type Project } from "../data/projects";
 import { scrollToTarget } from "../lib/smoothScroll";
 import "./ProjectDetail.css";
 
@@ -182,9 +182,20 @@ export function ProjectDetail({ projects }: ProjectDetailProps) {
 
   const elevations = gallery?.elevations ?? [];
 
-  // Podobne: najpierw ta sama kategoria, potem najbliższa powierzchnia użytkowa
+  // Wersje tego samego domu (podstawowy, z garażem, bliźniak, szeregowiec)
+  const variants = project.family
+    ? projects.filter((item) => item.family === project.family)
+    : [];
+
+  // Podobne: inne domy (bez wersji tego samego), najpierw ta sama kategoria, potem najbliższa powierzchnia
   const similar = projects
-    .filter((item) => item.slug !== project.slug)
+    .filter(
+      (item) =>
+        item.slug !== project.slug &&
+        (!project.family || item.family !== project.family) &&
+        // z innego domu w wersjach tylko ta sama wersja (bliźniak przy bliźniaku itd.)
+        (!item.family || item.variant === (project.variant ?? "podstawowy"))
+    )
     .sort(
       (a, b) =>
         Number(a.category !== project.category) - Number(b.category !== project.category) ||
@@ -222,6 +233,22 @@ export function ProjectDetail({ projects }: ProjectDetailProps) {
           <strong>{m2(project.usableArea)}</strong>
         </div>
       </header>
+
+      {variants.length > 1 && (
+        <nav className="projectDetail__variants" aria-label="Wersje projektu">
+          {variants.map((item) =>
+            item.slug === project.slug ? (
+              <span key={item.slug} className="isActive" aria-current="page">
+                {VARIANT_LABELS[item.variant!]}
+              </span>
+            ) : (
+              <Link key={item.slug} to={`/projekty/${item.slug}`}>
+                {VARIANT_LABELS[item.variant!]}
+              </Link>
+            )
+          )}
+        </nav>
+      )}
 
       <div className="projectDetail__top">
         <div className="projectDetail__gallery">

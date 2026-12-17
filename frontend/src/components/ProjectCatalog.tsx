@@ -22,6 +22,7 @@ export function ProjectCatalog({
   const [floors, setFloors] = useState("Wszystkie");
   const [roof, setRoof] = useState("Wszystkie");
   const [garage, setGarage] = useState("Wszystkie");
+  const [building, setBuilding] = useState("Wszystkie");
   const [area, setArea] = useState("Wszystkie");
   const [sort, setSort] = useState<SortOption>("recommended");
 
@@ -51,6 +52,14 @@ export function ProjectCatalog({
         garage === "Wszystkie" ||
         project.garage.toString() === garage;
 
+      // zabudowa: bliźniak i szeregowiec to wersje domów, reszta jest wolnostojąca
+      const buildingType =
+        project.variant === "blizniak" || project.variant === "szeregowiec"
+          ? project.variant
+          : "wolnostojacy";
+      const buildingMatch =
+        building === "Wszystkie" || buildingType === building;
+
       let areaMatch = true;
 
       if (area === "do-100") {
@@ -79,6 +88,7 @@ export function ProjectCatalog({
         floorsMatch &&
         roofMatch &&
         garageMatch &&
+        buildingMatch &&
         areaMatch
       );
     });
@@ -102,6 +112,7 @@ export function ProjectCatalog({
     floors,
     roof,
     garage,
+    building,
     area,
     sort,
   ]);
@@ -112,6 +123,7 @@ export function ProjectCatalog({
     setFloors("Wszystkie");
     setRoof("Wszystkie");
     setGarage("Wszystkie");
+    setBuilding("Wszystkie");
     setArea("Wszystkie");
     setSort("recommended");
   };
@@ -222,6 +234,19 @@ export function ProjectCatalog({
         </select>
 
         <select
+          aria-label="Zabudowa"
+          value={building}
+          onChange={(event) =>
+            setBuilding(event.target.value)
+          }
+        >
+          <option value="Wszystkie">Zabudowa</option>
+          <option value="wolnostojacy">Wolnostojący</option>
+          <option value="blizniak">Bliźniak</option>
+          <option value="szeregowiec">Szeregowiec</option>
+        </select>
+
+        <select
           className="sortSelect"
           value={sort}
           onChange={(event) =>
@@ -251,6 +276,7 @@ export function ProjectCatalog({
             floors !== "Wszystkie" ||
             roof !== "Wszystkie" ||
             garage !== "Wszystkie" ||
+            building !== "Wszystkie" ||
             area !== "Wszystkie") && (
             <button onClick={clearFilters}>
               Wyczyść filtry
