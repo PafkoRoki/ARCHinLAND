@@ -1,11 +1,16 @@
-import IgorImage1 from '../assets/projekty/Igor1.jpg'
-import IgorGarazImage from '../assets/projekty/Igor-garaz.jpg'
-import IgorBlizniakImage from '../assets/projekty/Igor-blizniak.jpg'
-import IgorSzeregowiecImage from '../assets/projekty/Igor-szeregowiec.jpg'
+import IgorImage1 from '../assets/projekty/Igor1.1.jpg'
+import IgorHover from '../assets/projekty/Igor1.0.jpg'
+import IgorGarazImage from '../assets/projekty/Igor-garaz.1.jpg'
+import IgorGarazHover from '../assets/projekty/Igor-garaz.0.jpg'
+import IgorBlizniakImage from '../assets/projekty/Igor-blizniak.1.jpg'
+import IgorBlizniakHover from '../assets/projekty/Igor-blizniak.0.jpg'
+import IgorSzeregowiecImage from '../assets/projekty/Igor-szeregowiec.1.jpg'
+import IgorSzeregowiecHover from '../assets/projekty/Igor-szeregowiec.0.jpg'
 import DorotaImage1 from '../assets/projekty/Dorota1.1.jpg'
 import DorotaHover from '../assets/projekty/Dorota1.0.jpg'
 import DorotaBok from '../assets/projekty/Dorota1.2.jpg'
-import nastjaImage1 from '../assets/projekty/Nastja1.jpg'
+import nastjaImage1 from '../assets/projekty/Nastja1.1.jpg'
+import NastjaHover from '../assets/projekty/Nastja1.0.jpg'
 import NastjaGarazImage from '../assets/projekty/Nastja-garaz.jpg'
 import NastjaBlizniakImage from '../assets/projekty/Nastja-blizniak.jpg'
 import NastjaSzeregowiecImage from '../assets/projekty/Nastja-szeregowiec.jpg'
@@ -24,10 +29,17 @@ import ErykSzeregowiecBok from '../assets/projekty/Eryk-szeregowiec.3.jpg'
 import DarekImage1 from '../assets/projekty/Darek1.1.jpg'
 import DarekHover from '../assets/projekty/Darek1.0.jpg'
 import DarekBok from '../assets/projekty/Darek1.2.jpg'
-import BorysImage1 from '../assets/projekty/Borys1.jpg'
-import BorysGarazImage from '../assets/projekty/Borys-garaz.jpg'
-import BorysBlizniakImage from '../assets/projekty/Borys-blizniak.jpg'
-import BorysSzeregowiecImage from '../assets/projekty/Borys-szeregowiec.jpg'
+import BorysImage1 from '../assets/projekty/Borys1.1.jpg'
+import BorysHover from '../assets/projekty/Borys1.0.jpg'
+import BorysGarazImage from '../assets/projekty/Borys-garaz.1.jpg'
+import BorysGarazHover from '../assets/projekty/Borys-garaz.0.jpg'
+import BorysBlizniakImage from '../assets/projekty/Borys-blizniak.1.jpg'
+import BorysBlizniakHover from '../assets/projekty/Borys-blizniak.0.jpg'
+import BorysSzeregowiecImage from '../assets/projekty/Borys-szeregowiec.1.jpg'
+import BorysSzeregowiecHover from '../assets/projekty/Borys-szeregowiec.0.jpg'
+
+/** Punkt na działce [m]: x w prawo, y w głąb działki. */
+export type Point = [number, number];
 
 export interface Project {
   id: string;
@@ -99,6 +111,8 @@ export interface Project {
   // Sekcja "Działka i elewacje": plan zagospodarowania działki (elewacje biorą się z gallery.elevations).
   // Bez obrazka pokazuje się schemat z minimalnymi wymiarami działki.
   plotImage?: string;
+  // Obrys zabudowy na schemacie działki [m]: punkty od lewego dolnego rogu działki, droga na dole.
+  footprint?: Point[];
 
   // Szacunkowy koszt stanu surowego [zł]
   rawStateCost?: number;
@@ -162,12 +176,50 @@ const sketchfab = (uid: string) =>
 /** Własne zdjęcie wersji: zdjęcie na karcie i pierwsza wizualizacja w galerii; dalej dodatkowe ujęcia (z góry, z boku). */
 const photo = (image: string, ...shots: string[]): Partial<Project> => ({
   image,
+  imageHover: undefined, // szary render tylko własny, nie z wersji podstawowej
   gallery: { visualizations: [image, ...shots], floorPlans: [], elevations: [] },
 });
 
 // Garaż jest ten sam we wszystkich domach z wersjami [m²]. Mają go wersje: z garażem, bliźniak i szeregowiec
 // (dane jednego segmentu). Pow. zabudowy tych wersji to buildingAreaWithGarage danego domu (obrys z Catalog.dwg).
 const GARAGE_USABLE_AREA = 29.82;
+
+// Minimalna działka [m]: szerokość wzdłuż drogi i głębokość. Obrysy z Catalog.dwg są w tym takie same dla
+// Eryka, Igora, Borysa i Nastji. Do granicy: 4 m od ściany z oknami, 3 m od ściany bez okien (WT, par. 12).
+// Lewa ściana domu, front i tył (także tył garażu) mają okna, prawa ściana domu i bok garażu nie.
+// Szerokość: podstawowy 4 + 7,88 + 3; z garażem 4 + 12,08 + 3; bliźniak 4 + 12,08 (garaż w granicy);
+// szeregowiec 12,08 (segment środkowy, obie ściany w granicy).
+// Głębokość: podstawowy 4 + 8,68 + 4; z garażem o 1 m więcej, bo garaż wystaje za tylną ścianę domu.
+const MIN_PLOT: Record<Variant, Pick<Project, "plotWidth" | "plotLength">> = {
+  podstawowy: { plotWidth: 14.88, plotLength: 16.68 },
+  garaz: { plotWidth: 19.08, plotLength: 17.68 },
+  blizniak: { plotWidth: 16.08, plotLength: 17.68 },
+  szeregowiec: { plotWidth: 12.08, plotLength: 17.68 },
+};
+
+// Obrysy zabudowy z Catalog.dwg [m], punkt 0,0 = lewy przedni róg domu (bez ścianek bocznych).
+// Eryk i Borys mają prosty obrys, Igor i Nastja mają ścianki boczne wysunięte o 1 m. Pole obrysu = pow. zabudowy.
+type Outlines = { basic: Point[]; withGarage: Point[] };
+
+const GARAGE_OUTLINE: Point[] = [
+  [7.34, 8.68], [7.34, 9.68], [12.08, 9.68], [12.08, -1], [11.54, -1], [11.54, 1.26], [7.88, 1.26], [7.88, 0],
+];
+
+const OUTLINE_PLAIN: Outlines = {
+  basic: [[0, 0], [0, 8.68], [7.88, 8.68], [7.88, 0]],
+  withGarage: [[0, 0], [0, 8.68], ...GARAGE_OUTLINE],
+};
+
+const OUTLINE_SIDE_WALLS: Outlines = {
+  basic: [[0, -1], [0, 8.68], [7.43, 8.68], [7.43, 9.68], [7.88, 9.68], [7.88, 0], [0.45, 0], [0.45, -1]],
+  withGarage: [[0, -1], [0, 8.68], ...GARAGE_OUTLINE, [0.45, 0], [0.45, -1]],
+};
+
+/** Ustawia obrys na działce: front domu 4 m od drogi, lewa ściana 4 m od granicy (w szeregowcu w granicy). */
+const placeOnPlot = (outlines: Outlines, variant: Variant): Point[] => {
+  const left = variant === "szeregowiec" ? 0 : 4;
+  return (variant === "podstawowy" ? outlines.basic : outlines.withGarage).map(([x, y]): Point => [x + left, y + 4]);
+};
 
 /**
  * Z wersji podstawowej robi 4 wersje domu. Każda bierze dane podstawowej, a różnice wpisuje się
@@ -177,7 +229,8 @@ const GARAGE_USABLE_AREA = 29.82;
  * Dopóki wersja nie ma własnego zdjęcia, pokazuje zdjęcie podstawowej.
  */
 function withVariants(
-  base: Project & { buildingAreaWithGarage: number },
+  base: Omit<Project, "plotWidth" | "plotLength"> & { buildingAreaWithGarage: number },
+  outlines: Outlines,
   overrides: Partial<Record<Variant, Partial<Project>>> = {}
 ): Project[] {
   return VARIANTS.map((variant) => {
@@ -196,6 +249,8 @@ function withVariants(
     return {
       ...base,
       ...own,
+      ...MIN_PLOT[variant],
+      footprint: placeOnPlot(outlines, variant),
       ...overrides[variant],
       id: base.id + VARIANT_ID[variant],
       name: base.name + VARIANT_NAME[variant],
@@ -207,174 +262,6 @@ function withVariants(
 }
 
 export const projects: Project[] = [
-  ...withVariants({
-    id: "e-001",
-    name: "ERYK",
-    slug: "eryk",
-    category: "do 70m²",
-    image: ErykThumb,
-    imageHover: ErykHover,
-    usableArea: 95.42,
-    buildingArea: 68.40,
-    buildingAreaWithGarage: 105.52,
-    residentialArea: 95.42,
-    totalArea: 93.77,
-    floors: 2,
-    rooms: 3,
-    roofType: "▬",
-    roofAngle: 5,
-    garage: 0,
-    plotWidth: 20,
-    plotLength: 28,
-    standard: "WT 2021",
-    sketchfabUrl: "https://sketchfab.com/models/f031c0e298f74d72bffa57cc8f346c1b/embed?autostart=0&annotations_visible=0&preload=0&transparent=0&ui_theme=dark",
-    gallery: {
-      visualizations: [ErykThumb, ErykBok, ErykImage6],
-      floorPlans: [
-        "/projekty/eryk/rysunki/01.webp",  // Rzut parteru
-        "/projekty/eryk/rysunki/03.webp",  // Rzut piętra
-        "/projekty/eryk/rysunki/05.webp",  // Rzut dachu
-        "/projekty/eryk/rysunki/02.webp",  // Aksonometria parteru
-        "/projekty/eryk/rysunki/04.webp",  // Aksonometria piętra
-        "/projekty/eryk/rysunki/06.webp",  // Przekrój
-        "/projekty/eryk/rysunki/07.webp",  // Aksonometria 3D z przekrojem
-      ],
-      elevations: [
-        "/projekty/eryk/rysunki/08.webp",  // Elewacja 1
-        "/projekty/eryk/rysunki/09.webp",  // Elewacja 2
-        "/projekty/eryk/rysunki/10.webp",  // Elewacja 3
-        "/projekty/eryk/rysunki/11.webp",  // Elewacja 4
-        "/projekty/eryk/rysunki/12.webp",  // Aksonometria zewnętrzna
-      ],
-    },
-    drawingsPdfUrl: "/projekty/eryk/Eryk-rysunki.pdf",
-  }, {
-    garaz: { ...photo(ErykGarazThumb), imageHover: ErykGarazHover, sketchfabUrl: sketchfab("27db819af7ed47c5a51f2d3c60287f42") },
-    blizniak: { ...photo(ErykBlizniakThumb), imageHover: ErykBlizniakHover, sketchfabUrl: sketchfab("9428a9ac0e604b169f5aa740f9d9b25b") },
-    szeregowiec: { ...photo(ErykSzeregowiecThumb, ErykSzeregowiecGora, ErykSzeregowiecBok), imageHover: ErykSzeregowiecHover, sketchfabUrl: sketchfab("6407c0561baa4ca0ba9b9261698930c3") },
-  }),
-
-  ...withVariants({
-    id: "i-001",
-    name: "IGOR",
-    slug: "igor",
-    category: "do 70m²",
-    image: IgorImage1,
-    usableArea: 95.42,
-    buildingArea: 69.30,
-    buildingAreaWithGarage: 105.97,
-    residentialArea: 95.42,
-    totalArea: 93.77,
-    floors: 2,
-    rooms: 3,
-    roofType: "▲",
-    roofAngle: 45,
-    garage: 0,
-    boilerRoomArea: 5.74,
-    plotWidth: 22,
-    plotLength: 30,
-    standard: "WT 2021",
-    sketchfabUrl: "https://sketchfab.com/models/ee3ad68e9bd242ea980e04a0d437ad9d/embed?autostart=0&annotations_visible=0&preload=0&transparent=0&ui_theme=dark",
-    gallery: {
-      visualizations: [IgorImage1],
-      floorPlans: [],
-      elevations: [],
-    },
-  }, {
-    garaz: photo(IgorGarazImage),
-    blizniak: { ...photo(IgorBlizniakImage), sketchfabUrl: sketchfab("4aad425d335b482b89b87696461f08bd") },
-    szeregowiec: { ...photo(IgorSzeregowiecImage), sketchfabUrl: sketchfab("e6ea181b1cc4450a83f27f4236204b0a") },
-  }),
-
-  ...withVariants({
-    id: "b-001",
-    name: "BORYS",
-    slug: "borys",
-    category: "do 70m²",
-    image: BorysImage1,
-    usableArea: 95.42,
-    buildingArea: 68.40,
-    buildingAreaWithGarage: 105.52,
-    residentialArea: 95.42,
-    totalArea: 93.77,
-    floors: 2,
-    rooms: 3,
-    roofType: "▲",
-    roofAngle: 40,
-    garage: 0,
-    plotWidth: 20,
-    plotLength: 28,
-    standard: "WT 2021",
-    sketchfabUrl: sketchfab("eee6c4333c9c4a588641c4afdc9ec1ad"),
-    gallery: {
-      visualizations: [BorysImage1],
-      floorPlans: [],
-      elevations: [],
-    },
-  }, {
-    garaz: { ...photo(BorysGarazImage), sketchfabUrl: sketchfab("01c216d79d5144a2b156ea12f1a5387d") },
-    blizniak: { ...photo(BorysBlizniakImage), sketchfabUrl: sketchfab("1efe0e6842bb4ed6b70002f1484f770a") },
-    szeregowiec: { ...photo(BorysSzeregowiecImage), sketchfabUrl: sketchfab("f5818c9fa08c45d08c59ef0acbd6597b") },
-  }),
-
-  ...withVariants({
-    id: "n-001",
-    name: "NASTJA",
-    slug: "nastja",
-    category: "do 70m²",
-    image: nastjaImage1,
-    usableArea: 95.42,
-    buildingArea: 69.30,
-    buildingAreaWithGarage: 105.97,
-    residentialArea: 95.42,
-    totalArea: 93.77,
-    floors: 2,
-    rooms: 3,
-    roofType: "▲",
-    roofAngle: 30,
-    garage: 0,
-    plotWidth: 22,
-    plotLength: 30,
-    standard: "WT 2021",
-    sketchfabUrl: "https://sketchfab.com/models/070bb56b3d4347e081efe243e89d1506/embed?autostart=0&annotations_visible=0&preload=0&transparent=0&ui_theme=dark",
-    gallery: {
-      visualizations: [nastjaImage1],
-      floorPlans: [],
-      elevations: [],
-    },
-  }, {
-    garaz: photo(NastjaGarazImage),
-    blizniak: { ...photo(NastjaBlizniakImage), sketchfabUrl: sketchfab("c321a51408534476be549744cc740380") },
-    szeregowiec: { ...photo(NastjaSzeregowiecImage), sketchfabUrl: sketchfab("bde3592fada8476785199cd50f27a119") },
-  }),
-
-  {
-    id: "d-001",
-    name: "DOROTA",
-    slug: "dorota",
-    category: "Strzecha",
-    image: DorotaImage1,
-    imageHover: DorotaHover,
-    usableArea: 144.72,
-    buildingArea: 81.36,
-    residentialArea: 144.72,
-    totalArea: 93.77,
-    floors: 2,
-    rooms: 5,
-    roofType: "▲",
-    roofAngle: 45,
-    garage: 0,
-    plotWidth: 20,
-    plotLength: 28,
-    standard: "WT 2021",
-    sketchfabUrl: "https://sketchfab.com/models/3dec385d67934b17b1039550c07298e1/embed?autostart=0&annotations_visible=0&preload=0&transparent=0&ui_theme=dark",
-    gallery: {
-      visualizations: [DorotaImage1, DorotaBok],
-      floorPlans: [],
-      elevations: [],
-    },
-  },
-  
   {
     id: "d-002",
     name: "DAREK",
@@ -402,4 +289,166 @@ export const projects: Project[] = [
     },
   },
 
+  {
+    id: "d-001",
+    name: "DOROTA",
+    slug: "dorota",
+    category: "Strzecha",
+    image: DorotaImage1,
+    imageHover: DorotaHover,
+    usableArea: 144.72,
+    buildingArea: 81.36,
+    residentialArea: 144.72,
+    totalArea: 93.77,
+    floors: 2,
+    rooms: 5,
+    roofType: "▲",
+    roofAngle: 45,
+    garage: 0,
+    plotWidth: 20,
+    plotLength: 28,
+    standard: "WT 2021",
+    sketchfabUrl: "https://sketchfab.com/models/3dec385d67934b17b1039550c07298e1/embed?autostart=0&annotations_visible=0&preload=0&transparent=0&ui_theme=dark",
+    gallery: {
+      visualizations: [DorotaImage1, DorotaBok],
+      floorPlans: [],
+      elevations: [],
+    },
+  },
+
+  ...withVariants({
+    id: "e-001",
+    name: "ERYK",
+    slug: "eryk",
+    category: "do 70m²",
+    image: ErykThumb,
+    imageHover: ErykHover,
+    usableArea: 95.42,
+    buildingArea: 68.40,
+    buildingAreaWithGarage: 105.52,
+    residentialArea: 95.42,
+    totalArea: 93.77,
+    floors: 2,
+    rooms: 3,
+    roofType: "▬",
+    roofAngle: 5,
+    garage: 0,
+    standard: "WT 2021",
+    sketchfabUrl: "https://sketchfab.com/models/f031c0e298f74d72bffa57cc8f346c1b/embed?autostart=0&annotations_visible=0&preload=0&transparent=0&ui_theme=dark",
+    gallery: {
+      visualizations: [ErykThumb, ErykBok, ErykImage6],
+      floorPlans: [
+        "/projekty/eryk/rysunki/01.webp",  // Rzut parteru
+        "/projekty/eryk/rysunki/03.webp",  // Rzut piętra
+        "/projekty/eryk/rysunki/05.webp",  // Rzut dachu
+        "/projekty/eryk/rysunki/02.webp",  // Aksonometria parteru
+        "/projekty/eryk/rysunki/04.webp",  // Aksonometria piętra
+        "/projekty/eryk/rysunki/06.webp",  // Przekrój
+        "/projekty/eryk/rysunki/07.webp",  // Aksonometria 3D z przekrojem
+      ],
+      elevations: [
+        "/projekty/eryk/rysunki/08.webp",  // Elewacja 1
+        "/projekty/eryk/rysunki/09.webp",  // Elewacja 2
+        "/projekty/eryk/rysunki/10.webp",  // Elewacja 3
+        "/projekty/eryk/rysunki/11.webp",  // Elewacja 4
+        "/projekty/eryk/rysunki/12.webp",  // Aksonometria zewnętrzna
+      ],
+    },
+    drawingsPdfUrl: "/projekty/eryk/Eryk-rysunki.pdf",
+  }, OUTLINE_PLAIN, {
+    garaz: { ...photo(ErykGarazThumb), imageHover: ErykGarazHover, sketchfabUrl: sketchfab("27db819af7ed47c5a51f2d3c60287f42") },
+    blizniak: { ...photo(ErykBlizniakThumb), imageHover: ErykBlizniakHover, sketchfabUrl: sketchfab("9428a9ac0e604b169f5aa740f9d9b25b") },
+    szeregowiec: { ...photo(ErykSzeregowiecThumb, ErykSzeregowiecGora, ErykSzeregowiecBok), imageHover: ErykSzeregowiecHover, sketchfabUrl: sketchfab("6407c0561baa4ca0ba9b9261698930c3") },
+  }),
+
+  ...withVariants({
+    id: "i-001",
+    name: "IGOR",
+    slug: "igor",
+    category: "do 70m²",
+    image: IgorImage1,
+    imageHover: IgorHover,
+    usableArea: 95.42,
+    buildingArea: 69.30,
+    buildingAreaWithGarage: 105.97,
+    residentialArea: 95.42,
+    totalArea: 93.77,
+    floors: 2,
+    rooms: 3,
+    roofType: "▲",
+    roofAngle: 45,
+    garage: 0,
+    boilerRoomArea: 5.74,
+    standard: "WT 2021",
+    sketchfabUrl: "https://sketchfab.com/models/ee3ad68e9bd242ea980e04a0d437ad9d/embed?autostart=0&annotations_visible=0&preload=0&transparent=0&ui_theme=dark",
+    gallery: {
+      visualizations: [IgorImage1],
+      floorPlans: [],
+      elevations: [],
+    },
+  }, OUTLINE_SIDE_WALLS, {
+    garaz: { ...photo(IgorGarazImage), imageHover: IgorGarazHover },
+    blizniak: { ...photo(IgorBlizniakImage), imageHover: IgorBlizniakHover, sketchfabUrl: sketchfab("4aad425d335b482b89b87696461f08bd") },
+    szeregowiec: { ...photo(IgorSzeregowiecImage), imageHover: IgorSzeregowiecHover, sketchfabUrl: sketchfab("e6ea181b1cc4450a83f27f4236204b0a") },
+  }),
+
+  ...withVariants({
+    id: "b-001",
+    name: "BORYS",
+    slug: "borys",
+    category: "do 70m²",
+    image: BorysImage1,
+    imageHover: BorysHover,
+    usableArea: 95.42,
+    buildingArea: 68.40,
+    buildingAreaWithGarage: 105.52,
+    residentialArea: 95.42,
+    totalArea: 93.77,
+    floors: 2,
+    rooms: 3,
+    roofType: "▲",
+    roofAngle: 40,
+    garage: 0,
+    standard: "WT 2021",
+    sketchfabUrl: sketchfab("eee6c4333c9c4a588641c4afdc9ec1ad"),
+    gallery: {
+      visualizations: [BorysImage1],
+      floorPlans: [],
+      elevations: [],
+    },
+  }, OUTLINE_PLAIN, {
+    garaz: { ...photo(BorysGarazImage), imageHover: BorysGarazHover, sketchfabUrl: sketchfab("01c216d79d5144a2b156ea12f1a5387d") },
+    blizniak: { ...photo(BorysBlizniakImage), imageHover: BorysBlizniakHover, sketchfabUrl: sketchfab("1efe0e6842bb4ed6b70002f1484f770a") },
+    szeregowiec: { ...photo(BorysSzeregowiecImage), imageHover: BorysSzeregowiecHover, sketchfabUrl: sketchfab("f5818c9fa08c45d08c59ef0acbd6597b") },
+  }),
+
+  ...withVariants({
+    id: "n-001",
+    name: "NASTJA",
+    slug: "nastja",
+    category: "do 70m²",
+    image: nastjaImage1,
+    imageHover: NastjaHover,
+    usableArea: 95.42,
+    buildingArea: 69.30,
+    buildingAreaWithGarage: 105.97,
+    residentialArea: 95.42,
+    totalArea: 93.77,
+    floors: 2,
+    rooms: 3,
+    roofType: "▲",
+    roofAngle: 30,
+    garage: 0,
+    standard: "WT 2021",
+    sketchfabUrl: "https://sketchfab.com/models/070bb56b3d4347e081efe243e89d1506/embed?autostart=0&annotations_visible=0&preload=0&transparent=0&ui_theme=dark",
+    gallery: {
+      visualizations: [nastjaImage1],
+      floorPlans: [],
+      elevations: [],
+    },
+  }, OUTLINE_SIDE_WALLS, {
+    garaz: photo(NastjaGarazImage),
+    blizniak: { ...photo(NastjaBlizniakImage), sketchfabUrl: sketchfab("c321a51408534476be549744cc740380") },
+    szeregowiec: { ...photo(NastjaSzeregowiecImage), sketchfabUrl: sketchfab("bde3592fada8476785199cd50f27a119") },
+  }),
 ]

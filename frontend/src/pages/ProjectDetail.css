@@ -614,6 +614,21 @@
   transform: translateY(-50%) rotate(90deg);
 }
 
+.projectDetail__plotOutline {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.projectDetail__plotOutline polygon {
+  fill: #ececec;
+  stroke: #222;
+  stroke-width: 1.5px;
+  stroke-linejoin: miter;
+  vector-effect: non-scaling-stroke;
+}
+
 .projectDetail__plotHouse {
   position: absolute;
   top: 50%;
@@ -629,6 +644,7 @@
 }
 
 .projectDetail__plotHouse small {
+  white-space: nowrap;
   font-size: 10px;
   font-weight: 400;
   color: #888;

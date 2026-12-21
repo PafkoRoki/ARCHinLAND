@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { projects, sizeOf, srcsetOf } from '../data/realizations'
-import { scrollToTarget } from '../lib/smoothScroll'
+import { scrollToTarget } from '../lib/scrollToTarget'
 import './RealizationDetail.css'
 
 export default function RealizationDetail() {

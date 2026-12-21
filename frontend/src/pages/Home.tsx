@@ -7,7 +7,7 @@ import Reviews from '../sections/Reviews'
 import Contact from '../sections/Contact'
 import Footer from '../layout/Footer'
 import { useEffect } from 'react'
-import { scrollToTarget } from '../lib/smoothScroll'
+import { scrollToTarget } from '../lib/scrollToTarget'
 
 // Dawny model 3D w tle (BackgroundModel.tsx, shapeCluster.ts) czeka w repozytorium; Hero pokazuje teraz film.
 
