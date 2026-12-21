@@ -1,6 +1,7 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import type { Project } from "../data/projects";
+import { liquidReveal } from "../lib/liquidReveal";
 import "./ProjectCatalog.css";
 
 interface ProjectCatalogProps {
@@ -313,12 +314,22 @@ function ProjectCard({
 }: {
   project: Project;
 }) {
+  const frameRef = useRef<HTMLDivElement>(null);
+  const hoverRef = useRef<HTMLImageElement>(null);
+
+  // drugie zdjęcie odsłania się płynną plamą pod kursorem (przy ograniczonym ruchu zwykłe przenikanie z CSS)
+  useEffect(() => {
+    if (!frameRef.current || !hoverRef.current) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    return liquidReveal(frameRef.current, hoverRef.current);
+  }, [project.imageHover]);
+
   return (
     <Link
       to={`/projekty/${project.slug}`}
       className="projectCard"
     >
-      <div className="projectImage">
+      <div className="projectImage" ref={frameRef}>
         <img
           src={project.image}
           alt={project.name}
@@ -326,6 +337,7 @@ function ProjectCard({
         />
         {project.imageHover && (
           <img
+            ref={hoverRef}
             className="projectImageHover"
             src={project.imageHover}
             alt=""

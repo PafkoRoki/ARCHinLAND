@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { MdOutlineBed, MdOutlineGarage, MdOutlineStairs } from "react-icons/md";
 import { VARIANT_LABELS, type Project } from "../data/projects";
-import { scrollToTarget } from "../lib/smoothScroll";
+import { scrollToTarget } from "../lib/scrollToTarget";
 import "./ProjectDetail.css";
 
 /**
@@ -59,6 +59,16 @@ type Spec =[label: string, value: string | undefined];
 
 const num = (value: number, digits = 2) =>
   value.toLocaleString("pl-PL", { maximumFractionDigits: digits });
+
+/** Środek obrysu zabudowy na schemacie działki (bez obrysu: środek działki z CSS). */
+const footprintCenter = ({ footprint, plotWidth, plotLength }: Project) => {
+  if (!footprint) return undefined;
+  const middle = (values: number[]) => (Math.min(...values) + Math.max(...values)) / 2;
+  return {
+    left: `${(middle(footprint.map(([x]) => x)) / plotWidth) * 100}%`,
+    top: `${(1 - middle(footprint.map(([, y]) => y)) / plotLength) * 100}%`,
+  };
+};
 
 const m2 = (value?: number) => (value == null ? undefined : `${num(value)} m²`);
 const m3 = (value?: number) => (value == null ? undefined : `${num(value)} m³`);
@@ -123,7 +133,8 @@ export function ProjectDetail({ projects }: ProjectDetailProps) {
     setActiveImage(0);
   };
 
-  const plot = `${num(project.plotWidth)} m × ${num(project.plotLength)} m`;
+  // twarde spacje: wymiar nie rozchodzi się do dwóch linijek
+  const plot = `${num(project.plotWidth)}\u00a0m\u00a0×\u00a0${num(project.plotLength)}\u00a0m`;
   const floorsLabel =
     project.floors === 1
       ? "parterowy"
@@ -443,7 +454,17 @@ export function ProjectDetail({ projects }: ProjectDetailProps) {
                   >
                     <span className="projectDetail__plotW">{num(project.plotWidth)} m</span>
                     <span className="projectDetail__plotL">{num(project.plotLength)} m</span>
-                    <span className="projectDetail__plotHouse">
+                    {/* obrys zabudowy w skali działki, droga na dole */}
+                    {project.footprint && (
+                      <svg
+                        className="projectDetail__plotOutline"
+                        viewBox={`0 0 ${project.plotWidth} ${project.plotLength}`}
+                        aria-hidden="true"
+                      >
+                        <polygon points={project.footprint.map(([x, y]) => `${x},${project.plotLength - y}`).join(" ")} />
+                      </svg>
+                    )}
+                    <span className="projectDetail__plotHouse" style={footprintCenter(project)}>
                       {m2(project.buildingArea)}
                       <small>pow. zabudowy</small>
                     </span>

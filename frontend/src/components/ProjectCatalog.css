@@ -190,38 +190,34 @@
 
 /* po najechaniu zdjęcie lekko się rozjaśnia (szare rendery są dodatkowo rozjaśnione w samych plikach) */
 @media (hover: hover) {
-  .projectCard:hover .projectImage img {
+  .projectCard:hover .projectImage img:only-of-type {
     filter: brightness(1.08);
   }
 }
 
-.projectCard:focus-visible .projectImage img {
+.projectCard:focus-visible .projectImage img:only-of-type {
   filter: brightness(1.08);
 }
 
 /* zdjęcia i rysunki statyczne: bez powiększania i unoszenia po najechaniu (życzenie klienta) */
 
-/* drugie zdjęcie tego samego ujęcia: przenika po najechaniu (tylko myszka) i przy fokusie z klawiatury */
+/* drugie zdjęcie tego samego ujęcia: widać je tylko w płynnej plamie pod kursorem,
+   kształt plamy (clip-path) ustawia lib/liquidReveal.ts */
 .projectImage .projectImageHover {
   position: absolute;
   inset: 0;
-  opacity: 0;
-  transition: opacity 0.5s ease, filter 0.5s ease;
+  clip-path: circle(0);
+  transition: none;
 }
 
-@media (hover: hover) {
-  .projectCard:hover .projectImageHover {
-    opacity: 1;
-  }
-}
-
+/* z klawiatury nie ma kursora, więc pokazuje się całe zdjęcie */
 .projectCard:focus-visible .projectImageHover {
-  opacity: 1;
+  clip-path: none !important;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .projectImage .projectImageHover {
-    transition: none;
+@media (prefers-reduced-motion: reduce) and (hover: hover) {
+  .projectCard:hover .projectImageHover {
+    clip-path: none;
   }
 }
 

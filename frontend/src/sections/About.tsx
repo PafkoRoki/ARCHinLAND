@@ -2,7 +2,7 @@ import { Fragment, useEffect, useRef, useState } from 'react'
 import CountUp from '../components/CountUp'
 import ExperienceCounter from '../components/ExperienceCounter'
 import { featuredProjects, srcsetOf } from '../data/realizations'
-import { lenis, scrollToTarget } from '../lib/smoothScroll'
+import { scrollToTarget } from '../lib/scrollToTarget'
 import type { ReelMesh } from './reelMesh'
 import './About.css'
 
@@ -11,8 +11,7 @@ import './About.css'
 // 2. po prawej opis, liczby i przycisk-pigułka; po lewej, pod nagłówkiem, miniatura ze zdjęciami,
 // 3. przy przewijaniu miniatura "przelatuje" ze swojego miejsca do dużej ramki, która zatrzymuje się
 //    na środku ekranu, z napisem ZOBACZ [→] REALIZACJE (litery przewijają się po najechaniu),
-// Nic nie jest przyklejone: przelot biegnie razem z przewijaniem, a po puszczeniu kółka w połowie
-// strona sama dojeżdża do końca przelotu (albo z powrotem do miniatury).
+// Nic nie jest przyklejone: przelot biegnie razem z przewijaniem i zatrzymuje się razem z nim.
 // Na komputerze przelot rysuje WebGL (reelMesh.ts): zdjęcie jest płachtą, która rozciąga się po
 // skosie jak u lusion. Ramka w HTML stoi wtedy w pełnym rozmiarze, przezroczysta, i trzyma tylko
 // napis i kliknięcie. Bez WebGL (albo zanim zdjęcie się wczyta) ramka przelatuje jak dawniej.
@@ -35,13 +34,8 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t
 // wysokości ekranu (1 = dół ekranu), i kończy dokładnie wtedy, gdy ramka stoi na środku ekranu.
 // Zdjęcie zawsze ląduje tam, gdzie akurat jest ramka, i cofa się razem z przewijaniem w górę.
 const FLY_START = 0.95
-// zdjęcie dogania przewijanie miękko (większe = ściślej za kółkiem)
-const FOLLOW = 9
-// Dociąganie: gdy użytkownik puści kółko w połowie przelotu, strona sama dojeżdża do końca w tym
-// kierunku, w którym przewijał (w dół: ramka na środku, w górę: miniatura). Kolejny ruch kółka
-// przejmuje przewijanie od razu; menu i linki nie uruchamiają dociągania.
-const SNAP_IDLE = 140 // ms bez ruchu kółka
-const easeInOutSine = (x: number) => -(Math.cos(Math.PI * x) - 1) / 2
+// zdjęcie idzie tuż za przewijaniem (większe = ściślej za kółkiem)
+const FOLLOW = 30
 
 /** Tekst rozbity na słowa; każde wjeżdża od dołu z opóźnieniem (--i), gdy sekcja dostanie .is-in */
 function Words({ text, from = 0 }: { text: string; from?: number }) {
@@ -218,37 +212,6 @@ export default function About() {
       update()
     }
 
-    // dociąganie: po puszczeniu kółka w połowie przelotu strona dojeżdża do końca w kierunku ruchu
-    const fine = window.matchMedia('(pointer: fine)').matches
-    let snapTimer = 0
-    let wheelDir = 0
-    const snap = () => {
-      const l = lenis
-      const stage = stageRef.current
-      if (!l || !stage || !wheelDir || phone.matches) return
-      const vh = window.innerHeight
-      const h = stage.offsetHeight
-      // gdzie strona się zatrzyma po wyhamowaniu kółka (cel Lenisa), nie gdzie jest teraz
-      const stageTopNow = stage.getBoundingClientRect().top
-      const stageTopEnd = stageTopNow - (l.targetScroll - l.scroll)
-      const t = progressAt(stageTopEnd, h)
-      if (t <= 0.001 || t >= 0.999) return // poza przelotem albo już na końcu
-      const pinnedTop = (vh - h) / 2
-      const startTop = vh * FLY_START
-      // w dół: ramka na środku ekranu; w górę: tuż przed początkiem przelotu (miniatura)
-      const shift = wheelDir > 0 ? stageTopEnd - pinnedTop : stageTopEnd - startTop - 1
-      const range = startTop - pinnedTop
-      const duration = 0.5 + 0.7 * Math.min(1, Math.abs(shift) / range)
-      l.scrollTo(l.targetScroll + shift, { duration, easing: easeInOutSine })
-    }
-    const onWheel = (e: { deltaY: number }) => {
-      if (!fine || still) return
-      if (e.deltaY) wheelDir = Math.sign(e.deltaY)
-      clearTimeout(snapTimer)
-      snapTimer = window.setTimeout(snap, SNAP_IDLE)
-    }
-    const offVirtual = lenis?.on('virtual-scroll', onWheel)
-
     const io = new IntersectionObserver(
       ([en]) => {
         near = en.isIntersecting
@@ -268,8 +231,6 @@ export default function About() {
     phone.addEventListener('change', onPhoneChange)
     return () => {
       disposed = true
-      offVirtual?.()
-      clearTimeout(snapTimer)
       io.disconnect()
       cancelAnimationFrame(raf)
       gl?.dispose()

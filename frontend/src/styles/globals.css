@@ -65,8 +65,8 @@
 
 html {
   text-size-adjust: 100%;
-  /* płynne przewijanie robi Lenis (lib/smoothScroll.ts); natywne "smooth" by mu przeszkadzało */
-  scroll-behavior: auto;
+  /* tylko kliknięcia w menu i linki #sekcja jadą płynnie; kółko i palec przewijają natywnie */
+  scroll-behavior: smooth;
   min-height: 100%;
 }
 
