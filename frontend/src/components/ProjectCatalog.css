@@ -60,8 +60,7 @@
   display: grid;
   grid-template-columns:
     minmax(200px, 2fr)
-    repeat(6, minmax(110px, 1fr))
-    minmax(150px, 1.2fr);
+    repeat(6, minmax(110px, 1fr));
   gap: 8px;
   padding: 8px;
   border: 1px solid var(--border);
@@ -117,11 +116,31 @@
 
 .resultsInfo {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  gap: 10px 20px;
   margin-bottom: 18px;
   color: #777;
   font-size: 12px;
+}
+
+.sortField {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.sortSelect {
+  height: 40px;
+  padding: 0 34px 0 13px;
+  border: 1px solid var(--border);
+  border-radius: 0;
+  background: #fff;
+  color: #222;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
 }
 
 .resultsInfo button {
@@ -166,12 +185,47 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: filter 0.5s ease;
+}
+
+/* po najechaniu zdjęcie lekko się rozjaśnia (szare rendery są dodatkowo rozjaśnione w samych plikach) */
+@media (hover: hover) {
+  .projectCard:hover .projectImage img {
+    filter: brightness(1.08);
+  }
+}
+
+.projectCard:focus-visible .projectImage img {
+  filter: brightness(1.08);
 }
 
 /* zdjęcia i rysunki statyczne: bez powiększania i unoszenia po najechaniu (życzenie klienta) */
 
-/* Overlay gradient */
+/* drugie zdjęcie tego samego ujęcia: przenika po najechaniu (tylko myszka) i przy fokusie z klawiatury */
+.projectImage .projectImageHover {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.5s ease, filter 0.5s ease;
+}
+
+@media (hover: hover) {
+  .projectCard:hover .projectImageHover {
+    opacity: 1;
+  }
+}
+
+.projectCard:focus-visible .projectImageHover {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .projectImage .projectImageHover {
+    transition: none;
+  }
+}
+
+/* Warstwa na etykietę kategorii (bez przyciemniania zdjęcia) */
 .projectImageOverlay {
   position: absolute;
   inset: 0;
@@ -179,12 +233,6 @@
   flex-direction: column;
   justify-content: flex-end;
   padding: 0;
-  background: linear-gradient(
-    to top,
-    rgba(0, 0, 0, 0.6) 0%,
-    rgba(0, 0, 0, 0.3) 30%,
-    transparent 60%
-  );
   opacity: 0;
   transition: opacity 0.4s ease;
 }
@@ -375,10 +423,6 @@
   .searchBox {
     grid-column: span 3;
   }
-
-  .sortSelect {
-    grid-column: span 3;
-  }
 }
 
 @media (max-width: 1100px) {
@@ -417,8 +461,7 @@
     grid-template-columns: 1fr 1fr;
   }
 
-  .searchBox,
-  .sortSelect {
+  .searchBox {
     grid-column: span 2;
   }
 }
@@ -432,8 +475,7 @@
     grid-template-columns: 1fr;
   }
 
-  .searchBox,
-  .sortSelect {
+  .searchBox {
     grid-column: span 1;
   }
 

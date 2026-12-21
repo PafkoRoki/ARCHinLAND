@@ -2,17 +2,28 @@ import IgorImage1 from '../assets/projekty/Igor1.jpg'
 import IgorGarazImage from '../assets/projekty/Igor-garaz.jpg'
 import IgorBlizniakImage from '../assets/projekty/Igor-blizniak.jpg'
 import IgorSzeregowiecImage from '../assets/projekty/Igor-szeregowiec.jpg'
-import DorotaImage1 from '../assets/projekty/Dorota1.jpg'
+import DorotaImage1 from '../assets/projekty/Dorota1.1.jpg'
+import DorotaHover from '../assets/projekty/Dorota1.0.jpg'
+import DorotaBok from '../assets/projekty/Dorota1.2.jpg'
 import nastjaImage1 from '../assets/projekty/Nastja1.jpg'
 import NastjaGarazImage from '../assets/projekty/Nastja-garaz.jpg'
 import NastjaBlizniakImage from '../assets/projekty/Nastja-blizniak.jpg'
 import NastjaSzeregowiecImage from '../assets/projekty/Nastja-szeregowiec.jpg'
-import ErykImage1 from '../assets/projekty/Eryk1.jpg'
+import ErykHover from '../assets/projekty/Eryk1.0.jpg'
+import ErykBok from '../assets/projekty/Eryk1.2.jpg'
 import ErykImage6 from '../assets/projekty/Eryk6.jpg'
-import ErykGarazImage from '../assets/projekty/Eryk-garaz.jpg'
-import ErykBlizniakImage from '../assets/projekty/Eryk-blizniak.jpg'
-import ErykSzeregowiecImage from '../assets/projekty/Eryk-szeregowiec.jpg'
-import DarekImage1 from '../assets/projekty/Darek1.jpg'
+import ErykGarazHover from '../assets/projekty/Eryk-garaz.0.jpg'
+import ErykBlizniakHover from '../assets/projekty/Eryk-blizniak.0.jpg'
+import ErykSzeregowiecHover from '../assets/projekty/Eryk-szeregowiec.0.jpg'
+import ErykThumb from '../assets/projekty/Eryk1.1.jpg'
+import ErykGarazThumb from '../assets/projekty/Eryk-garaz.1.jpg'
+import ErykBlizniakThumb from '../assets/projekty/Eryk-blizniak.1.jpg'
+import ErykSzeregowiecThumb from '../assets/projekty/Eryk-szeregowiec.1.jpg'
+import ErykSzeregowiecGora from '../assets/projekty/Eryk-szeregowiec.2.jpg'
+import ErykSzeregowiecBok from '../assets/projekty/Eryk-szeregowiec.3.jpg'
+import DarekImage1 from '../assets/projekty/Darek1.1.jpg'
+import DarekHover from '../assets/projekty/Darek1.0.jpg'
+import DarekBok from '../assets/projekty/Darek1.2.jpg'
 import BorysImage1 from '../assets/projekty/Borys1.jpg'
 import BorysGarazImage from '../assets/projekty/Borys-garaz.jpg'
 import BorysBlizniakImage from '../assets/projekty/Borys-blizniak.jpg'
@@ -25,6 +36,8 @@ export interface Project {
   category: "do 70m²" | "Tradycyjny" | "Stodoła" | "Parterowy" | "Strzecha";
 
   image: string;
+  // Drugie zdjęcie na karcie w katalogu, pokazywane po najechaniu (to samo ujęcie). Opcjonalne.
+  imageHover?: string;
 
   usableArea: number;
   buildingArea: number;
@@ -146,11 +159,15 @@ const VARIANT_ID: Record<Variant, string> = {
 const sketchfab = (uid: string) =>
   `https://sketchfab.com/models/${uid}/embed?autostart=0&annotations_visible=0&preload=0&transparent=0&ui_theme=dark`;
 
-/** Własne zdjęcie wersji: zdjęcie na karcie i jedyna wizualizacja w galerii. */
-const photo = (image: string): Partial<Project> => ({
+/** Własne zdjęcie wersji: zdjęcie na karcie i pierwsza wizualizacja w galerii; dalej dodatkowe ujęcia (z góry, z boku). */
+const photo = (image: string, ...shots: string[]): Partial<Project> => ({
   image,
-  gallery: { visualizations: [image], floorPlans: [], elevations: [] },
+  gallery: { visualizations: [image, ...shots], floorPlans: [], elevations: [] },
 });
+
+// Garaż jest ten sam we wszystkich domach z wersjami [m²]. Mają go wersje: z garażem, bliźniak i szeregowiec
+// (dane jednego segmentu). Pow. zabudowy tych wersji to buildingAreaWithGarage danego domu (obrys z Catalog.dwg).
+const GARAGE_USABLE_AREA = 29.82;
 
 /**
  * Z wersji podstawowej robi 4 wersje domu. Każda bierze dane podstawowej, a różnice wpisuje się
@@ -160,7 +177,7 @@ const photo = (image: string): Partial<Project> => ({
  * Dopóki wersja nie ma własnego zdjęcia, pokazuje zdjęcie podstawowej.
  */
 function withVariants(
-  base: Project,
+  base: Project & { buildingAreaWithGarage: number },
   overrides: Partial<Record<Variant, Partial<Project>>> = {}
 ): Project[] {
   return VARIANTS.map((variant) => {
@@ -168,8 +185,9 @@ function withVariants(
       variant === "podstawowy"
         ? {}
         : {
-            garage: variant === "garaz" ? 1 : 0,
-            garageArea: undefined,
+            garage: 1,
+            garageArea: GARAGE_USABLE_AREA,
+            buildingArea: base.buildingAreaWithGarage,
             floorRooms: undefined,
             plotImage: undefined,
             drawingsPdfUrl: undefined,
@@ -194,10 +212,12 @@ export const projects: Project[] = [
     name: "ERYK",
     slug: "eryk",
     category: "do 70m²",
-    image: ErykImage1,
-    usableArea: 90.26,
-    buildingArea: 69.91,
-    residentialArea: 90.26,
+    image: ErykThumb,
+    imageHover: ErykHover,
+    usableArea: 95.42,
+    buildingArea: 68.40,
+    buildingAreaWithGarage: 105.52,
+    residentialArea: 95.42,
     totalArea: 93.77,
     floors: 2,
     rooms: 3,
@@ -209,7 +229,7 @@ export const projects: Project[] = [
     standard: "WT 2021",
     sketchfabUrl: "https://sketchfab.com/models/f031c0e298f74d72bffa57cc8f346c1b/embed?autostart=0&annotations_visible=0&preload=0&transparent=0&ui_theme=dark",
     gallery: {
-      visualizations: [ErykImage1, ErykImage6],
+      visualizations: [ErykThumb, ErykBok, ErykImage6],
       floorPlans: [
         "/projekty/eryk/rysunki/01.webp",  // Rzut parteru
         "/projekty/eryk/rysunki/03.webp",  // Rzut piętra
@@ -229,9 +249,9 @@ export const projects: Project[] = [
     },
     drawingsPdfUrl: "/projekty/eryk/Eryk-rysunki.pdf",
   }, {
-    garaz: { ...photo(ErykGarazImage), sketchfabUrl: sketchfab("27db819af7ed47c5a51f2d3c60287f42") },
-    blizniak: { ...photo(ErykBlizniakImage), sketchfabUrl: sketchfab("9428a9ac0e604b169f5aa740f9d9b25b") },
-    szeregowiec: { ...photo(ErykSzeregowiecImage), sketchfabUrl: sketchfab("6407c0561baa4ca0ba9b9261698930c3") },
+    garaz: { ...photo(ErykGarazThumb), imageHover: ErykGarazHover, sketchfabUrl: sketchfab("27db819af7ed47c5a51f2d3c60287f42") },
+    blizniak: { ...photo(ErykBlizniakThumb), imageHover: ErykBlizniakHover, sketchfabUrl: sketchfab("9428a9ac0e604b169f5aa740f9d9b25b") },
+    szeregowiec: { ...photo(ErykSzeregowiecThumb, ErykSzeregowiecGora, ErykSzeregowiecBok), imageHover: ErykSzeregowiecHover, sketchfabUrl: sketchfab("6407c0561baa4ca0ba9b9261698930c3") },
   }),
 
   ...withVariants({
@@ -240,9 +260,10 @@ export const projects: Project[] = [
     slug: "igor",
     category: "do 70m²",
     image: IgorImage1,
-    usableArea: 93.77,
-    buildingArea: 69.91,
-    residentialArea: 93.77,
+    usableArea: 95.42,
+    buildingArea: 69.30,
+    buildingAreaWithGarage: 105.97,
+    residentialArea: 95.42,
     totalArea: 93.77,
     floors: 2,
     rooms: 3,
@@ -260,7 +281,7 @@ export const projects: Project[] = [
       elevations: [],
     },
   }, {
-    garaz: { garageArea: 24.08, ...photo(IgorGarazImage) },
+    garaz: photo(IgorGarazImage),
     blizniak: { ...photo(IgorBlizniakImage), sketchfabUrl: sketchfab("4aad425d335b482b89b87696461f08bd") },
     szeregowiec: { ...photo(IgorSzeregowiecImage), sketchfabUrl: sketchfab("e6ea181b1cc4450a83f27f4236204b0a") },
   }),
@@ -271,9 +292,10 @@ export const projects: Project[] = [
     slug: "borys",
     category: "do 70m²",
     image: BorysImage1,
-    usableArea: 90.26,
-    buildingArea: 69.91,
-    residentialArea: 90.26,
+    usableArea: 95.42,
+    buildingArea: 68.40,
+    buildingAreaWithGarage: 105.52,
+    residentialArea: 95.42,
     totalArea: 93.77,
     floors: 2,
     rooms: 3,
@@ -301,9 +323,10 @@ export const projects: Project[] = [
     slug: "nastja",
     category: "do 70m²",
     image: nastjaImage1,
-    usableArea: 93.77,
-    buildingArea: 69.91,
-    residentialArea: 93.77,
+    usableArea: 95.42,
+    buildingArea: 69.30,
+    buildingAreaWithGarage: 105.97,
+    residentialArea: 95.42,
     totalArea: 93.77,
     floors: 2,
     rooms: 3,
@@ -331,6 +354,7 @@ export const projects: Project[] = [
     slug: "dorota",
     category: "Strzecha",
     image: DorotaImage1,
+    imageHover: DorotaHover,
     usableArea: 144.72,
     buildingArea: 81.36,
     residentialArea: 144.72,
@@ -345,7 +369,7 @@ export const projects: Project[] = [
     standard: "WT 2021",
     sketchfabUrl: "https://sketchfab.com/models/3dec385d67934b17b1039550c07298e1/embed?autostart=0&annotations_visible=0&preload=0&transparent=0&ui_theme=dark",
     gallery: {
-      visualizations: [DorotaImage1],
+      visualizations: [DorotaImage1, DorotaBok],
       floorPlans: [],
       elevations: [],
     },
@@ -357,6 +381,7 @@ export const projects: Project[] = [
     slug: "darek",
     category: "do 70m²",
     image: DarekImage1,
+    imageHover: DarekHover,
     usableArea: 91.09,
     buildingArea: 89.60,
     residentialArea: 91.09,
@@ -371,7 +396,7 @@ export const projects: Project[] = [
     standard: "WT 2021",    
     sketchfabUrl: "https://sketchfab.com/models/a5fc11f5aba9452385b4ca74a2b8137b/embed?autostart=0&annotations_visible=0&preload=0&transparent=0&ui_theme=dark",    
     gallery: {
-      visualizations: [DarekImage1],
+      visualizations: [DarekImage1, DarekBok],
       floorPlans: [],
       elevations: [],
     },

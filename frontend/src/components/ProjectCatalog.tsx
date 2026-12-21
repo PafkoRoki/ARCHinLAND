@@ -245,24 +245,6 @@ export function ProjectCatalog({
           <option value="blizniak">Bliźniak</option>
           <option value="szeregowiec">Szeregowiec</option>
         </select>
-
-        <select
-          className="sortSelect"
-          value={sort}
-          onChange={(event) =>
-            setSort(event.target.value as SortOption)
-          }
-        >
-          <option value="recommended">
-            Polecane
-          </option>
-          <option value="areaAsc">
-            Powierzchnia: rosnąco
-          </option>
-          <option value="areaDesc">
-            Powierzchnia: malejąco
-          </option>
-        </select>
       </div>
 
       <div className="catalogResults">
@@ -282,6 +264,22 @@ export function ProjectCatalog({
               Wyczyść filtry
             </button>
           )}
+
+          {/* sortowanie obok liczby wyników, osobno od filtrów */}
+          <label className="sortField">
+            <span>Sortuj:</span>
+            <select
+              className="sortSelect"
+              value={sort}
+              onChange={(event) =>
+                setSort(event.target.value as SortOption)
+              }
+            >
+              <option value="recommended">Polecane</option>
+              <option value="areaAsc">Od najmniejszej powierzchni</option>
+              <option value="areaDesc">Od największej powierzchni</option>
+            </select>
+          </label>
         </div>
 
         {filteredProjects.length > 0 ? (
@@ -326,6 +324,14 @@ function ProjectCard({
           alt={project.name}
           loading="lazy"
         />
+        {project.imageHover && (
+          <img
+            className="projectImageHover"
+            src={project.imageHover}
+            alt=""
+            loading="lazy"
+          />
+        )}
         <div className="projectImageOverlay">
           <span>{project.category}</span>
         </div>
