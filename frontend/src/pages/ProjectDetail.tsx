@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { MdOutlineBed, MdOutlineGarage, MdOutlineStairs } from "react-icons/md";
-import { VARIANT_LABELS, type Project } from "../data/projects";
+import { VARIANT_LABELS, costFrom, developerCost, type Project } from "../data/projects";
 import { scrollToTarget } from "../lib/scrollToTarget";
 import "./ProjectDetail.css";
 
@@ -336,11 +336,12 @@ export function ProjectDetail({ projects }: ProjectDetailProps) {
             <SpecList items={summary} />
           </div>
 
-          {project.rawStateCost != null && (
-            <div className="projectDetail__summaryCost">
-              <span>Koszt stanu surowego</span>
-              <strong>{num(project.rawStateCost, 0)} zł</strong>
-            </div>
+          {project.costs && (
+            <a className="projectDetail__summaryCost" href="#koszty">
+              <span>Stan deweloperski</span>
+              <strong>{costFrom(developerCost(project.costs)[0])}</strong>
+              <small>Szacunek z {project.costs.year} r. Zobacz koszty budowy</small>
+            </a>
           )}
         </aside>
       </div>
@@ -432,6 +433,9 @@ export function ProjectDetail({ projects }: ProjectDetailProps) {
             </div>
           </div>
         </div>
+
+        {/* ---------- Koszty budowy ---------- */}
+        {project.costs && <CostTable project={project} costs={project.costs} />}
 
         {/* ---------- Działka i elewacje ---------- */}
         <div className="projectDetail__section">
@@ -619,5 +623,70 @@ function ZoomImage({
     >
       <img src={src} alt={alt} loading="lazy" />
     </button>
+  );
+}
+
+// ---------- Koszty budowy: trzy etapy do rozwinięcia i suma (stan deweloperski) ----------
+const COST_STAGES = [
+  {
+    key: "shell",
+    name: "I. Stan surowy zamknięty",
+    text: "Obejmuje roboty ziemne, fundamenty, ściany nośne i działowe, stropy, schody, konstrukcję i pokrycie dachu, obróbki blacharskie, rynny oraz stolarkę zewnętrzną z montażem. Kwota zawiera 10% rezerwy na elementy, które w projekcie są tylko schematem (wieńce, nadproża, słupy wiaty).",
+  },
+  {
+    key: "finishing",
+    name: "II. Roboty wykończeniowe",
+    text: "Obejmują drzwi wewnętrzne, tynki gipsowe ścian i sufitów, gładzie i malowanie, wylewki z izolacją termiczną, posadzki z płytek, parapety wewnętrzne, ocieplenie ścian zewnętrznych z elewacją oraz opaskę wokół domu.",
+  },
+  {
+    key: "installations",
+    name: "III. Koszty szacunkowe instalacji",
+    text: "Instalacja wodno-kanalizacyjna, elektryczna oraz ogrzewanie z pompą ciepła i ogrzewaniem podłogowym. Koszt zależy od przyjętych rozwiązań, dlatego podajemy go ryczałtowo, bez rozpisania na branże.",
+  },
+] as const;
+
+const zl = (value: number) => Math.round(value).toLocaleString("pl-PL");
+
+function CostTable({ project, costs }: { project: Project; costs: NonNullable<Project["costs"]> }) {
+  const total = developerCost(costs);
+  return (
+    <div className="projectDetail__section" id="koszty">
+      <h2 className="projectDetail__title">Koszty budowy</h2>
+      <p className="projectDetail__costsLead">
+        Systemem zleconym, na podstawie ilości z projektu i średnich cen rynkowych z {costs.year} r.
+      </p>
+
+      <div className="projectDetail__costs">
+        <div className="projectDetail__costsHead" aria-hidden="true">
+          <span />
+          <span>Minimalne koszty [zł]</span>
+          <span>Średnie koszty [zł]</span>
+        </div>
+
+        {COST_STAGES.map((stage) => (
+          <details key={stage.key} className="projectDetail__costRow">
+            <summary>
+              <span className="projectDetail__costName">{stage.name}</span>
+              <span className="projectDetail__costValue" data-label="Minimalne">{zl(costs[stage.key][0])}</span>
+              <span className="projectDetail__costValue" data-label="Średnie">{zl(costs[stage.key][1])}</span>
+            </summary>
+            <p>{stage.text}</p>
+          </details>
+        ))}
+
+        <div className="projectDetail__costTotal">
+          <span className="projectDetail__costName">
+            Szacunkowe koszty budowy do stanu deweloperskiego dla projektu {project.name}
+          </span>
+          <span className="projectDetail__costValue" data-label="Minimalne">{zl(total[0])}</span>
+          <span className="projectDetail__costValue" data-label="Średnie">{zl(total[1])}</span>
+        </div>
+      </div>
+
+      <p className="projectDetail__costsNote">
+        Ceny orientacyjne. Rzeczywisty koszt zależy od regionu, wykonawcy i wybranych materiałów.
+        Nie obejmuje działki, przyłączy, projektu adaptacji ani wykończenia pod klucz.
+      </p>
+    </div>
   );
 }

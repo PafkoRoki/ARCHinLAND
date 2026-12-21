@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import type { Project } from "../data/projects";
+import { costFrom, developerCost, type Project } from "../data/projects";
 import { liquidReveal } from "../lib/liquidReveal";
 import "./ProjectCatalog.css";
 
@@ -14,85 +14,181 @@ type SortOption =
   | "areaAsc"
   | "areaDesc";
 
+/** Grupa filtrów: pola wyboru. W grupie można zaznaczyć kilka (lub), między grupami wszystkie naraz (i). */
+interface FilterGroup {
+  id: string;
+  label: string;
+  options: { value: string; label: string; test: (project: Project) => boolean }[];
+}
+
+/** Przycisk w pasku filtrów: otwiera panel z jedną lub kilkoma grupami (układ jak na extradom.pl). */
+interface FilterPanel {
+  id: string;
+  label: string;
+  groups: FilterGroup[];
+}
+
+const isRow = (project: Project) =>
+  project.variant === "blizniak" || project.variant === "szeregowiec";
+
+const range = (value: string, label: string, pick: (p: Project) => number, from: number, to = Infinity) => ({
+  value,
+  label,
+  test: (p: Project) => pick(p) > from && pick(p) <= to,
+});
+
+// Opcje, których nie ma żaden projekt, same się chowają (gdy dojdą nowe domy, pokażą się bez zmian w kodzie).
+const FILTER_PANELS: FilterPanel[] = [
+  {
+    id: "powierzchnia",
+    label: "Powierzchnia",
+    groups: [
+      {
+        id: "zabudowy",
+        label: "Powierzchnia zabudowy",
+        options: [
+          range("do-70", "do 70 m²", (p) => p.buildingArea, 0, 70),
+          range("70-100", "70-100 m²", (p) => p.buildingArea, 70, 100),
+          range("100-130", "100-130 m²", (p) => p.buildingArea, 100, 130),
+          range("130-plus", "ponad 130 m²", (p) => p.buildingArea, 130),
+        ],
+      },
+      {
+        id: "uzytkowa",
+        label: "Powierzchnia użytkowa",
+        options: [
+          range("do-100", "do 100 m²", (p) => p.usableArea, 0, 100),
+          range("100-150", "100-150 m²", (p) => p.usableArea, 100, 150),
+          range("150-200", "150-200 m²", (p) => p.usableArea, 150, 200),
+          range("200-plus", "ponad 200 m²", (p) => p.usableArea, 200),
+        ],
+      },
+    ],
+  },
+  {
+    id: "zabudowa",
+    label: "Zabudowa",
+    groups: [
+      {
+        id: "zabudowa",
+        label: "Rodzaj zabudowy",
+        options: [
+          { value: "wolnostojacy", label: "Wolnostojący", test: (p) => !isRow(p) },
+          { value: "blizniak", label: "Bliźniak", test: (p) => p.variant === "blizniak" },
+          { value: "szeregowiec", label: "Szeregowiec", test: (p) => p.variant === "szeregowiec" },
+        ],
+      },
+    ],
+  },
+  {
+    id: "kondygnacje",
+    label: "Kondygnacje",
+    groups: [
+      {
+        id: "kondygnacje",
+        label: "Kondygnacje",
+        options: [
+          { value: "1", label: "Parterowy", test: (p) => p.floors === 1 },
+          { value: "antresola", label: "Z antresolą", test: (p) => p.floors === "Antresola" },
+          { value: "2", label: "Piętrowy", test: (p) => p.floors === 2 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "dach",
+    label: "Dach",
+    groups: [
+      {
+        id: "dach",
+        label: "Rodzaj dachu",
+        options: [
+          { value: "▲", label: "Dwuspadowy", test: (p) => p.roofType === "▲" },
+          { value: "◆", label: "Czterospadowy", test: (p) => p.roofType === "◆" },
+          { value: "▬", label: "Płaski", test: (p) => p.roofType === "▬" },
+        ],
+      },
+    ],
+  },
+  {
+    id: "garaz",
+    label: "Garaż",
+    groups: [
+      {
+        id: "garaz",
+        label: "Garaż",
+        options: [
+          { value: "bez", label: "Bez garażu", test: (p) => p.garage === 0 },
+          { value: "z", label: "Z garażem", test: (p) => p.garage > 0 },
+        ],
+      },
+    ],
+  },
+];
+
+const ALL_GROUPS = FILTER_PANELS.flatMap((panel) => panel.groups);
+
+type Selected = Record<string, string[]>;
+
+const matchesSearch = (project: Project, search: string) => {
+  const query = search.trim().toLowerCase();
+  return !query || `${project.name} ${project.category}`.toLowerCase().includes(query);
+};
+
+/** Czy projekt spełnia zaznaczenia ze wszystkich grup (z pominięciem jednej, do liczenia jej opcji). */
+const matchesFilters = (project: Project, selected: Selected, skip?: string) =>
+  ALL_GROUPS.every((group) => {
+    const values = selected[group.id];
+    if (group.id === skip || !values?.length) return true;
+    return group.options.some((option) => values.includes(option.value) && option.test(project));
+  });
+
+const projectsLabel = (count: number) =>
+  count === 1 ? "projekt" : [2, 3, 4].includes(count % 10) && ![12, 13, 14].includes(count % 100) ? "projekty" : "projektów";
+
 export function ProjectCatalog({
   projects,
   hideHeader = false,
 }: ProjectCatalogProps) {
   const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("Wszystkie");
-  const [floors, setFloors] = useState("Wszystkie");
-  const [roof, setRoof] = useState("Wszystkie");
-  const [garage, setGarage] = useState("Wszystkie");
-  const [building, setBuilding] = useState("Wszystkie");
-  const [area, setArea] = useState("Wszystkie");
+  const [selected, setSelected] = useState<Selected>({});
   const [sort, setSort] = useState<SortOption>("name");
+  const [openPanel, setOpenPanel] = useState<string | null>(null); // komputer: otwarty panel
+  const [filtersOpen, setFiltersOpen] = useState(false); // telefon: wszystkie filtry
+
+  // panele i grupy tylko z opcjami, które ma choć jeden projekt
+  const panels = useMemo(
+    () =>
+      FILTER_PANELS.map((panel) => ({
+        ...panel,
+        groups: panel.groups
+          .map((group) => ({ ...group, options: group.options.filter((option) => projects.some(option.test)) }))
+          .filter((group) => group.options.length > 1),
+      })).filter((panel) => panel.groups.length > 0),
+    [projects]
+  );
+
+  // panel zamyka klik obok niego i klawisz Esc
+  useEffect(() => {
+    if (!openPanel) return;
+    const onPointer = (event: PointerEvent) => {
+      if (!(event.target as Element).closest?.(".filterDrop")) setOpenPanel(null);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpenPanel(null);
+    };
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [openPanel]);
+
+  const searched = useMemo(() => projects.filter((project) => matchesSearch(project, search)), [projects, search]);
 
   const filteredProjects = useMemo(() => {
-    const result = projects.filter((project) => {
-      const searchMatch =
-        project.name
-          .toLowerCase()
-          .includes(search.toLowerCase()) ||
-        project.category
-          .toLowerCase()
-          .includes(search.toLowerCase());
-
-      const categoryMatch =
-        category === "Wszystkie" ||
-        project.category === category;
-
-      const floorsMatch =
-        floors === "Wszystkie" ||
-        project.floors.toString() === floors;
-
-      const roofMatch =
-        roof === "Wszystkie" ||
-        project.roofType === roof;
-
-      const garageMatch =
-        garage === "Wszystkie" ||
-        project.garage.toString() === garage;
-
-      // zabudowa: bliźniak i szeregowiec to wersje domów, reszta jest wolnostojąca
-      const buildingType =
-        project.variant === "blizniak" || project.variant === "szeregowiec"
-          ? project.variant
-          : "wolnostojacy";
-      const buildingMatch =
-        building === "Wszystkie" || buildingType === building;
-
-      let areaMatch = true;
-
-      if (area === "do-100") {
-        areaMatch = project.usableArea <= 100;
-      }
-
-      if (area === "100-150") {
-        areaMatch =
-          project.usableArea > 100 &&
-          project.usableArea <= 150;
-      }
-
-      if (area === "150-200") {
-        areaMatch =
-          project.usableArea > 150 &&
-          project.usableArea <= 200;
-      }
-
-      if (area === "200-plus") {
-        areaMatch = project.usableArea > 200;
-      }
-
-      return (
-        searchMatch &&
-        categoryMatch &&
-        floorsMatch &&
-        roofMatch &&
-        garageMatch &&
-        buildingMatch &&
-        areaMatch
-      );
-    });
+    const result = searched.filter((project) => matchesFilters(project, selected));
 
     return [...result].sort((a, b) => {
       switch (sort) {
@@ -107,28 +203,73 @@ export function ProjectCatalog({
           return (a.family ?? a.name).localeCompare(b.family ?? b.name, "pl", { sensitivity: "base" });
       }
     });
-  }, [
-    projects,
-    search,
-    category,
-    floors,
-    roof,
-    garage,
-    building,
-    area,
-    sort,
-  ]);
+  }, [searched, selected, sort]);
+
+  // aktywne filtry do paska pod przyciskami: "Zabudowa: Bliźniak ×"
+  const active = ALL_GROUPS.flatMap((group) =>
+    group.options
+      .filter((option) => selected[group.id]?.includes(option.value))
+      .map((option) => ({ group, option }))
+  );
+  const panelCount = (panel: FilterPanel) =>
+    panel.groups.reduce((sum, group) => sum + (selected[group.id]?.length ?? 0), 0);
+
+  const toggle = (groupId: string, value: string) =>
+    setSelected((current) => {
+      const values = current[groupId] ?? [];
+      return {
+        ...current,
+        [groupId]: values.includes(value) ? values.filter((item) => item !== value) : [...values, value],
+      };
+    });
 
   const clearFilters = () => {
     setSearch("");
-    setCategory("Wszystkie");
-    setFloors("Wszystkie");
-    setRoof("Wszystkie");
-    setGarage("Wszystkie");
-    setBuilding("Wszystkie");
-    setArea("Wszystkie");
-    setSort("name");
+    setSelected({});
   };
+
+  /** Pola wyboru jednej grupy z liczbą projektów po zaznaczeniu. */
+  const renderGroup = (group: FilterGroup) => (
+    <fieldset key={group.id} className="filterGroup">
+      <legend>{group.label}</legend>
+
+      {group.options.map((option) => {
+        const checked = selected[group.id]?.includes(option.value) ?? false;
+        const count = searched.filter(
+          (project) => option.test(project) && matchesFilters(project, selected, group.id)
+        ).length;
+
+        return (
+          <label key={option.value} className={`filterCheck${!checked && count === 0 ? " is-empty" : ""}`}>
+            <input
+              type="checkbox"
+              checked={checked}
+              disabled={!checked && count === 0}
+              onChange={() => toggle(group.id, option.value)}
+            />
+            <span>
+              {option.label} <small>({count})</small>
+            </span>
+          </label>
+        );
+      })}
+    </fieldset>
+  );
+
+  const sortSelect = (
+    <label className="sortField">
+      <span>Sortowanie</span>
+      <select
+        className="sortSelect"
+        value={sort}
+        onChange={(event) => setSort(event.target.value as SortOption)}
+      >
+        <option value="name">Alfabetycznie</option>
+        <option value="areaAsc">Od najmniejszej powierzchni</option>
+        <option value="areaDesc">Od największej powierzchni</option>
+      </select>
+    </label>
+  );
 
   return (
     <section className="catalog">
@@ -147,141 +288,117 @@ export function ProjectCatalog({
         </div>
 
         <div className="catalogCount">
-          <strong>{filteredProjects.length}</strong>
+          <strong>{projects.length}</strong>
           <span>projektów</span>
         </div>
       </header>}
 
       <div className="catalogToolbar">
         <div className="searchBox">
-          <svg
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-          >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="11" cy="11" r="7" />
             <path d="m20 20-4-4" />
           </svg>
 
           <input
             type="search"
-            placeholder="Szukaj projektu..."
+            placeholder="Szukaj projektu"
+            aria-label="Szukaj projektu"
             value={search}
-            onChange={(event) =>
-              setSearch(event.target.value)
-            }
+            onChange={(event) => setSearch(event.target.value)}
           />
         </div>
 
-        <select
-          value={category}
-          onChange={(event) =>
-            setCategory(event.target.value)
-          }
-        >
-          <option>Wszystkie</option>
-          <option value="do 70m²">do 70m²</option>
-          <option value="Tradycyjny">Tradycyjny</option>
-          <option value="Stodoła">Stodoła</option>
-          <option value="Parterowy">Parterowy</option>
-        </select>
+        {/* komputer: przyciski z rozwijanymi panelami */}
+        <div className="filterBar">
+          {panels.map((panel) => {
+            const count = panelCount(panel);
+            const open = openPanel === panel.id;
+            return (
+              <div key={panel.id} className="filterDrop">
+                <button
+                  type="button"
+                  className={`filterButton${count ? " is-active" : ""}`}
+                  aria-expanded={open}
+                  aria-controls={`filtr-${panel.id}`}
+                  onClick={() => setOpenPanel(open ? null : panel.id)}
+                >
+                  {panel.label}
+                  {count > 0 && <span className="filterBadge">{count}</span>}
+                </button>
 
-        <select
-          value={area}
-          onChange={(event) =>
-            setArea(event.target.value)
-          }
-        >
-          <option value="Wszystkie">
-            Pow. użytkowa
-          </option>
-          <option value="do-100">do 100 m²</option>
-          <option value="100-150">100-150 m²</option>
-          <option value="150-200">150-200 m²</option>
-          <option value="200-plus">powyżej 200 m²</option>
-        </select>
+                {open && (
+                  <div id={`filtr-${panel.id}`} className="filterPanel">
+                    {panel.groups.map(renderGroup)}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
 
-        <select
-          value={floors}
-          onChange={(event) =>
-            setFloors(event.target.value)
-          }
+        {/* telefon: jeden przycisk na wszystkie filtry */}
+        <button
+          type="button"
+          className="filtersToggle"
+          aria-expanded={filtersOpen}
+          aria-controls="catalog-filters"
+          onClick={() => setFiltersOpen((open) => !open)}
         >
-          <option>Wszystkie</option>
-          <option value="1">Parterowy</option>
-          <option value="2">2 kondygnacje</option>
-        </select>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 5h16l-6 7.5V19l-4-2v-4.5z" />
+          </svg>
+          Filtry{active.length > 0 && ` (${active.length})`}
+        </button>
 
-        <select
-          value={roof}
-          onChange={(event) =>
-            setRoof(event.target.value)
-          }
-        >
-          <option>Wszystkie</option>
-          <option value="▲">Dwuspadowy</option>
-          <option value="◆">Czterospadowy</option>
-          <option value="▬">Płaski</option>
-        </select>
-
-        <select
-          value={garage}
-          onChange={(event) =>
-            setGarage(event.target.value)
-          }
-        >
-          <option>Wszystkie</option>
-          <option value="0">Bez garażu</option>
-          <option value="1">1 stanowisko</option>
-          <option value="2">2 stanowiska</option>
-        </select>
-
-        <select
-          aria-label="Zabudowa"
-          value={building}
-          onChange={(event) =>
-            setBuilding(event.target.value)
-          }
-        >
-          <option value="Wszystkie">Zabudowa</option>
-          <option value="wolnostojacy">Wolnostojący</option>
-          <option value="blizniak">Bliźniak</option>
-          <option value="szeregowiec">Szeregowiec</option>
-        </select>
+        {sortSelect}
       </div>
+
+      {filtersOpen && (
+        <div id="catalog-filters" className="filterSheet">
+          {panels.flatMap((panel) => panel.groups).map(renderGroup)}
+
+          <button type="button" className="filtersApply" onClick={() => setFiltersOpen(false)}>
+            Pokaż {filteredProjects.length} {projectsLabel(filteredProjects.length)}
+          </button>
+        </div>
+      )}
 
       <div className="catalogResults">
         <div className="resultsInfo">
-          <span>
-            {filteredProjects.length} wyników
+          <span className="resultsCount" aria-live="polite">
+            {filteredProjects.length} {projectsLabel(filteredProjects.length)}
           </span>
 
-          {(search ||
-            category !== "Wszystkie" ||
-            floors !== "Wszystkie" ||
-            roof !== "Wszystkie" ||
-            garage !== "Wszystkie" ||
-            building !== "Wszystkie" ||
-            area !== "Wszystkie") && (
-            <button onClick={clearFilters}>
-              Wyczyść filtry
-            </button>
-          )}
+          {(active.length > 0 || search) && (
+            <div className="activeFilters">
+              <span>Aktywne filtry:</span>
 
-          {/* sortowanie obok liczby wyników, osobno od filtrów */}
-          <label className="sortField">
-            <span>Sortuj:</span>
-            <select
-              className="sortSelect"
-              value={sort}
-              onChange={(event) =>
-                setSort(event.target.value as SortOption)
-              }
-            >
-              <option value="name">Alfabetycznie</option>
-              <option value="areaAsc">Od najmniejszej powierzchni</option>
-              <option value="areaDesc">Od największej powierzchni</option>
-            </select>
-          </label>
+              {search && (
+                <button type="button" className="activeChip" onClick={() => setSearch("")}>
+                  „{search}”
+                  <span aria-hidden="true">×</span>
+                </button>
+              )}
+
+              {active.map(({ group, option }) => (
+                <button
+                  key={group.id + option.value}
+                  type="button"
+                  className="activeChip"
+                  aria-label={`Usuń filtr ${group.label}: ${option.label}`}
+                  onClick={() => toggle(group.id, option.value)}
+                >
+                  {group.label}: {option.label}
+                  <span aria-hidden="true">×</span>
+                </button>
+              ))}
+
+              <button type="button" className="activeChip activeChip--clear" onClick={clearFilters}>
+                Wyczyść wszystkie ({active.length + (search ? 1 : 0)})
+              </button>
+            </div>
+          )}
         </div>
 
         {filteredProjects.length > 0 ? (
@@ -369,6 +486,12 @@ function ProjectCard({
           </strong>
           <span>powierzchnia użytkowa</span>
         </div>
+
+        {project.costs && (
+          <p className="projectCost">
+            Stan deweloperski <strong>{costFrom(developerCost(project.costs)[0])}</strong>
+          </p>
+        )}
 
         <div className="projectFooter">
           <span className="detailsButton">
