@@ -10,7 +10,7 @@ interface ProjectCatalogProps {
 }
 
 type SortOption =
-  | "recommended"
+  | "name"
   | "areaAsc"
   | "areaDesc";
 
@@ -25,7 +25,7 @@ export function ProjectCatalog({
   const [garage, setGarage] = useState("Wszystkie");
   const [building, setBuilding] = useState("Wszystkie");
   const [area, setArea] = useState("Wszystkie");
-  const [sort, setSort] = useState<SortOption>("recommended");
+  const [sort, setSort] = useState<SortOption>("name");
 
   const filteredProjects = useMemo(() => {
     const result = projects.filter((project) => {
@@ -102,8 +102,9 @@ export function ProjectCatalog({
         case "areaDesc":
           return b.usableArea - a.usableArea;
 
+        // alfabetycznie po nazwie domu; wersje tego samego domu zostają w swojej kolejności
         default:
-          return 0;
+          return (a.family ?? a.name).localeCompare(b.family ?? b.name, "pl", { sensitivity: "base" });
       }
     });
   }, [
@@ -126,7 +127,7 @@ export function ProjectCatalog({
     setGarage("Wszystkie");
     setBuilding("Wszystkie");
     setArea("Wszystkie");
-    setSort("recommended");
+    setSort("name");
   };
 
   return (
@@ -276,7 +277,7 @@ export function ProjectCatalog({
                 setSort(event.target.value as SortOption)
               }
             >
-              <option value="recommended">Polecane</option>
+              <option value="name">Alfabetycznie</option>
               <option value="areaAsc">Od najmniejszej powierzchni</option>
               <option value="areaDesc">Od największej powierzchni</option>
             </select>
