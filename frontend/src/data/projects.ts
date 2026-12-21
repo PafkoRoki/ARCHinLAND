@@ -11,12 +11,15 @@ import DorotaHover from '../assets/projekty/Dorota1.0.jpg'
 import DorotaBok from '../assets/projekty/Dorota1.2.jpg'
 import nastjaImage1 from '../assets/projekty/Nastja1.1.jpg'
 import NastjaHover from '../assets/projekty/Nastja1.0.jpg'
-import NastjaGarazImage from '../assets/projekty/Nastja-garaz.jpg'
-import NastjaBlizniakImage from '../assets/projekty/Nastja-blizniak.jpg'
-import NastjaSzeregowiecImage from '../assets/projekty/Nastja-szeregowiec.jpg'
+import NastjaGarazImage from '../assets/projekty/Nastja-garaz.1.jpg'
+import NastjaGarazHover from '../assets/projekty/Nastja-garaz.0.jpg'
+import NastjaBlizniakImage from '../assets/projekty/Nastja-blizniak.1.jpg'
+import NastjaBlizniakHover from '../assets/projekty/Nastja-blizniak.0.jpg'
+import NastjaSzeregowiecImage from '../assets/projekty/Nastja-szeregowiec.1.jpg'
+import NastjaSzeregowiecHover from '../assets/projekty/Nastja-szeregowiec.0.jpg'
 import ErykHover from '../assets/projekty/Eryk1.0.jpg'
 import ErykBok from '../assets/projekty/Eryk1.2.jpg'
-import ErykImage6 from '../assets/projekty/Eryk6.jpg'
+import ErykSalon from '../assets/projekty/Eryk-salon.jpg'
 import ErykGarazHover from '../assets/projekty/Eryk-garaz.0.jpg'
 import ErykBlizniakHover from '../assets/projekty/Eryk-blizniak.0.jpg'
 import ErykSzeregowiecHover from '../assets/projekty/Eryk-szeregowiec.0.jpg'
@@ -114,8 +117,14 @@ export interface Project {
   // Obrys zabudowy na schemacie działki [m]: punkty od lewego dolnego rogu działki, droga na dole.
   footprint?: Point[];
 
-  // Szacunkowy koszt stanu surowego [zł]
-  rawStateCost?: number;
+  // Szacunkowe koszty budowy [zł], systemem zleconym: [minimalne, średnie] dla każdego etapu i rok wyceny.
+  // Wyliczone z ilości w modelu Revit (arkusz "Kosztorys SSZ, dom z Catalog.rvt" na Dysku, folder 0_Projekty gotowe).
+  costs?: {
+    year: string;
+    shell: [number, number];         // I. Stan surowy zamknięty
+    finishing: [number, number];     // II. Roboty wykończeniowe
+    installations: [number, number]; // III. Instalacje
+  };
 
   gallery: {
     visualizations: string[];
@@ -244,6 +253,8 @@ function withVariants(
             floorRooms: undefined,
             plotImage: undefined,
             drawingsPdfUrl: undefined,
+            // Kosztorys jest tylko dla wersji podstawowej (model Catalog.rvt)
+            costs: undefined,
             gallery: { visualizations: base.gallery.visualizations, floorPlans: [], elevations: [] },
           };
     return {
@@ -334,9 +345,15 @@ export const projects: Project[] = [
     roofAngle: 5,
     garage: 0,
     standard: "WT 2021",
+    costs: {
+      year: "2026",
+      shell: [284400, 348200],
+      finishing: [114200, 140200],
+      installations: [78000, 95500],
+    },
     sketchfabUrl: "https://sketchfab.com/models/f031c0e298f74d72bffa57cc8f346c1b/embed?autostart=0&annotations_visible=0&preload=0&transparent=0&ui_theme=dark",
     gallery: {
-      visualizations: [ErykThumb, ErykBok, ErykImage6],
+      visualizations: [ErykThumb, ErykBok, ErykSalon],
       floorPlans: [
         "/projekty/eryk/rysunki/01.webp",  // Rzut parteru
         "/projekty/eryk/rysunki/03.webp",  // Rzut piętra
@@ -356,9 +373,9 @@ export const projects: Project[] = [
     },
     drawingsPdfUrl: "/projekty/eryk/Eryk-rysunki.pdf",
   }, OUTLINE_PLAIN, {
-    garaz: { ...photo(ErykGarazThumb), imageHover: ErykGarazHover, sketchfabUrl: sketchfab("27db819af7ed47c5a51f2d3c60287f42") },
-    blizniak: { ...photo(ErykBlizniakThumb), imageHover: ErykBlizniakHover, sketchfabUrl: sketchfab("9428a9ac0e604b169f5aa740f9d9b25b") },
-    szeregowiec: { ...photo(ErykSzeregowiecThumb, ErykSzeregowiecGora, ErykSzeregowiecBok), imageHover: ErykSzeregowiecHover, sketchfabUrl: sketchfab("6407c0561baa4ca0ba9b9261698930c3") },
+    garaz: { ...photo(ErykGarazThumb, ErykSalon), imageHover: ErykGarazHover, sketchfabUrl: sketchfab("27db819af7ed47c5a51f2d3c60287f42") },
+    blizniak: { ...photo(ErykBlizniakThumb, ErykSalon), imageHover: ErykBlizniakHover, sketchfabUrl: sketchfab("9428a9ac0e604b169f5aa740f9d9b25b") },
+    szeregowiec: { ...photo(ErykSzeregowiecThumb, ErykSzeregowiecGora, ErykSzeregowiecBok, ErykSalon), imageHover: ErykSzeregowiecHover, sketchfabUrl: sketchfab("6407c0561baa4ca0ba9b9261698930c3") },
   }),
 
   ...withVariants({
@@ -447,8 +464,17 @@ export const projects: Project[] = [
       elevations: [],
     },
   }, OUTLINE_SIDE_WALLS, {
-    garaz: photo(NastjaGarazImage),
-    blizniak: { ...photo(NastjaBlizniakImage), sketchfabUrl: sketchfab("c321a51408534476be549744cc740380") },
-    szeregowiec: { ...photo(NastjaSzeregowiecImage), sketchfabUrl: sketchfab("bde3592fada8476785199cd50f27a119") },
+    garaz: { ...photo(NastjaGarazImage), imageHover: NastjaGarazHover },
+    blizniak: { ...photo(NastjaBlizniakImage), imageHover: NastjaBlizniakHover, sketchfabUrl: sketchfab("c321a51408534476be549744cc740380") },
+    szeregowiec: { ...photo(NastjaSzeregowiecImage), imageHover: NastjaSzeregowiecHover, sketchfabUrl: sketchfab("bde3592fada8476785199cd50f27a119") },
   }),
 ]
+// Stan deweloperski = suma trzech etapów: [minimalne, średnie]
+export function developerCost(costs: NonNullable<Project["costs"]>): [number, number] {
+  return [0, 1].map((i) => costs.shell[i] + costs.finishing[i] + costs.installations[i]) as [number, number];
+}
+
+// Koszt w tysiącach zł, bez myślników: "od 477 tys. zł"
+export function costFrom(min: number): string {
+  return `od ${Math.round(min / 1000).toLocaleString("pl-PL")}\u00a0tys.\u00a0zł`;
+}

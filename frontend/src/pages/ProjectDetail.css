@@ -317,6 +317,7 @@
 }
 
 .projectDetail__summaryCost {
+  text-decoration: none;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -334,9 +335,149 @@
 
 .projectDetail__summaryCost strong {
   font-family: var(--font-display);
-  font-size: 28px;
+  font-size: 24px;
   font-weight: 400;
   letter-spacing: -0.02em;
+}
+
+.projectDetail__summaryCost small {
+  font-size: 12px;
+  line-height: 1.45;
+  opacity: 0.6;
+}
+
+/* ========================================
+   KOSZTY BUDOWY - etapy do rozwinięcia
+   ======================================== */
+
+.projectDetail__costsLead,
+.projectDetail__costsNote {
+  margin: -12px 0 24px;
+  color: #888;
+  font-size: 14px;
+}
+
+.projectDetail__costsNote {
+  margin: 16px 0 0;
+  font-size: 12px;
+}
+
+.projectDetail__costs {
+  --cost-cols: minmax(0, 1fr) 180px 180px;
+  border-top: 1px solid #e5e5e5;
+}
+
+.projectDetail__costsHead,
+.projectDetail__costRow summary,
+.projectDetail__costTotal {
+  display: grid;
+  grid-template-columns: var(--cost-cols);
+  gap: 16px;
+  align-items: center;
+  padding: 18px 20px;
+}
+
+.projectDetail__costsHead {
+  font-size: 13px;
+  font-weight: 600;
+  text-align: right;
+  border-bottom: 1px solid #e5e5e5;
+}
+
+.projectDetail__costRow {
+  border-bottom: 1px solid #e5e5e5;
+}
+
+.projectDetail__costRow summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.projectDetail__costRow summary::-webkit-details-marker {
+  display: none;
+}
+
+.projectDetail__costRow summary:hover,
+.projectDetail__costRow[open] {
+  background: #f7f7f7;
+}
+
+.projectDetail__costName {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+}
+
+.projectDetail__costRow .projectDetail__costName::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.2s ease;
+}
+
+.projectDetail__costRow[open] .projectDetail__costName::after {
+  transform: rotate(45deg);
+}
+
+.projectDetail__costValue {
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.projectDetail__costRow p {
+  max-width: 640px;
+  margin: 0;
+  padding: 0 20px 20px 40px;
+  color: #444;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.projectDetail__costTotal {
+  margin-top: 12px;
+  background: #f0f0f0;
+}
+
+.projectDetail__costTotal .projectDetail__costValue {
+  font-size: 18px;
+}
+
+@media (max-width: 700px) {
+  .projectDetail__costsHead {
+    display: none;
+  }
+
+  .projectDetail__costRow summary,
+  .projectDetail__costTotal {
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 16px;
+    padding: 16px;
+  }
+
+  .projectDetail__costName {
+    grid-column: 1 / -1;
+  }
+
+  .projectDetail__costValue {
+    text-align: left;
+  }
+
+  .projectDetail__costValue::before {
+    content: attr(data-label);
+    display: block;
+    color: #888;
+    font-size: 11px;
+    font-weight: 400;
+  }
+
+  .projectDetail__costRow p {
+    padding: 0 16px 16px;
+  }
 }
 
 /* ========================================

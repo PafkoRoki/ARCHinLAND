@@ -57,71 +57,205 @@
 }
 
 .catalogToolbar {
-  display: grid;
-  grid-template-columns:
-    minmax(200px, 2fr)
-    repeat(6, minmax(110px, 1fr));
-  gap: 8px;
-  padding: 8px;
-  border: 1px solid var(--border);
-  background: #f7f7f5;
+  /* pasek filtrów w układzie jak na extradom.pl: wyszukiwarka, przyciski z panelami, sortowanie */
+  --ctl-h: 40px;
+  --ctl-radius: 4px;
+  --ctl-border: #d6d6d6;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
 }
 
 .searchBox {
   position: relative;
   display: flex;
+  flex: 0 1 240px;
   align-items: center;
 }
 
 .searchBox svg {
   position: absolute;
-  left: 15px;
-  width: 17px;
-  height: 17px;
+  left: 12px;
+  width: 16px;
+  height: 16px;
   fill: none;
   stroke: #777;
   stroke-width: 1.6;
+  pointer-events: none;
 }
 
-.searchBox input,
-.catalogToolbar select {
+.searchBox input {
   width: 100%;
-  height: 48px;
-  border: 1px solid var(--border);
-  border-radius: 0;
+  height: var(--ctl-h);
+  padding: 0 12px 0 36px;
+  border: 1px solid var(--ctl-border);
+  border-radius: var(--ctl-radius);
   outline: none;
   background: #fff;
   color: #222;
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
 }
 
-.searchBox input {
-  padding: 0 15px 0 43px;
+.searchBox input:focus-visible {
+  border-color: #222;
 }
 
-.catalogToolbar select {
-  padding: 0 34px 0 13px;
+.filterBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.filterDrop {
+  position: relative;
+}
+
+/* przycisk filtra ze strzałką; po otwarciu strzałka się obraca */
+.filterButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--ctl-h);
+  padding: 0 14px;
+  border: 1px solid var(--ctl-border);
+  border-radius: var(--ctl-radius);
+  background: #fff;
+  color: #222;
+  font: inherit;
+  font-size: 14px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.2s ease;
+}
+
+.filterButton::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-left: 2px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 0.2s ease;
+}
+
+.filterButton[aria-expanded="true"] {
+  border-color: #222;
+}
+
+.filterButton[aria-expanded="true"]::after {
+  transform: translateY(2px) rotate(-135deg);
+}
+
+@media (hover: hover) {
+  .filterButton:hover,
+  .filtersToggle:hover,
+  .activeChip:hover {
+    border-color: #222;
+  }
+}
+
+.filterButton:focus-visible,
+.filtersToggle:focus-visible,
+.activeChip:focus-visible,
+.filtersApply:focus-visible {
+  outline: 2px solid #222;
+  outline-offset: 2px;
+}
+
+.filterButton.is-active {
+  border-color: #222;
+}
+
+.filterBadge {
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: #171717;
+  color: #fff;
+  font-size: 11px;
+}
+
+/* rozwijany panel pod przyciskiem */
+.filterPanel {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 6px);
+  left: 0;
+  display: grid;
+  gap: 22px;
+  min-width: 260px;
+  padding: 22px 24px 24px;
+  border: 1px solid var(--ctl-border);
+  border-radius: var(--ctl-radius);
+  background: #fff;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+}
+
+.filterGroup {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.filterGroup legend {
+  margin-bottom: 10px;
+  padding: 0;
+  color: #171717;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* pole wyboru z liczbą projektów po zaznaczeniu */
+.filterCheck {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  color: #333;
+  font-size: 14px;
   cursor: pointer;
 }
 
-.searchBox input:focus,
-.catalogToolbar select:focus {
-  border-color: var(--border);
+.filterCheck input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: #171717;
+  cursor: pointer;
 }
 
-.catalogResults {
-  margin-top: 32px;
+.filterCheck small {
+  color: #888;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
 }
 
-.resultsInfo {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 20px;
-  margin-bottom: 18px;
-  color: #777;
-  font-size: 12px;
+.filterCheck.is-empty {
+  color: #bbb;
+  cursor: default;
+}
+
+.filterCheck.is-empty small {
+  color: #ccc;
+}
+
+.filterCheck.is-empty input {
+  cursor: default;
+}
+
+/* przyciski "Filtry" i "Pokaż projekty" są tylko na telefonie */
+.filtersToggle,
+.filtersApply,
+.filterSheet {
+  display: none;
 }
 
 .sortField {
@@ -129,28 +263,75 @@
   align-items: center;
   gap: 10px;
   margin-left: auto;
+  color: #555;
+  font-size: 14px;
 }
 
 .sortSelect {
-  height: 40px;
-  padding: 0 34px 0 13px;
-  border: 1px solid var(--border);
-  border-radius: 0;
+  min-width: 230px;
+  height: var(--ctl-h);
+  padding: 0 34px 0 12px;
+  border: 1px solid var(--ctl-border);
+  border-radius: var(--ctl-radius);
   background: #fff;
   color: #222;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.catalogResults {
+  margin-top: 16px;
+}
+
+/* liczba wyników i aktywne filtry */
+.resultsInfo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  min-height: 32px;
+  margin-bottom: 18px;
+  color: #777;
+  font-size: 13px;
+}
+
+.resultsCount {
+  color: #171717;
+  font-weight: 600;
+}
+
+.activeFilters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.activeChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--border, #d6d6d6);
+  border-radius: 15px;
+  background: #fff;
+  color: #333;
   font: inherit;
   font-size: 13px;
   cursor: pointer;
 }
 
-.resultsInfo button {
-  border: 0;
-  background: none;
-  color: #333;
-  font: inherit;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
+.activeChip span {
+  color: #777;
+  font-size: 15px;
+  line-height: 1;
+}
+
+.activeChip--clear {
+  border-color: transparent;
+  background: #e6e6e6;
 }
 
 /* ========================================
@@ -319,6 +500,18 @@
   letter-spacing: -0.02em;
 }
 
+/* Szacunkowy koszt SSZ pod powierzchnią */
+.projectCost {
+  margin: 6px 0 0;
+  color: #888;
+  font-size: 12px;
+}
+
+.projectCost strong {
+  color: #171717;
+  font-weight: 500;
+}
+
 /* Hide detailed grids - Polymer style is minimal */
 .areaGrid,
 .technicalDetails {
@@ -411,16 +604,6 @@
    RESPONSIVE
    ======================================== */
 
-@media (max-width: 1250px) {
-  .catalogToolbar {
-    grid-template-columns: repeat(3, 1fr);
-  }
-
-  .searchBox {
-    grid-column: span 3;
-  }
-}
-
 @media (max-width: 1100px) {
   .projectsGrid {
     grid-template-columns: repeat(2, 1fr);
@@ -452,27 +635,11 @@
   .catalogCount {
     margin-top: 25px;
   }
-
-  .catalogToolbar {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .searchBox {
-    grid-column: span 2;
-  }
 }
 
 @media (max-width: 520px) {
   .catalog {
     width: calc(100% - 20px);
-  }
-
-  .catalogToolbar {
-    grid-template-columns: 1fr;
-  }
-
-  .searchBox {
-    grid-column: span 1;
   }
 
   .projectContent {
@@ -481,5 +648,87 @@
 
   .projectTitle h2 {
     font-size: 22px;
+  }
+}
+
+/* telefon: wyszukiwarka na całą szerokość, pod nią "Filtry" i sortowanie obok siebie;
+   filtry rozwijają się pod spodem razem z przyciskiem "Pokaż projekty" */
+@media (max-width: 900px) {
+  .searchBox {
+    flex: 1 1 100%;
+  }
+
+  .filterBar {
+    display: none;
+  }
+
+  .filtersToggle {
+    display: inline-flex;
+    flex: 1 1 0;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 44px;
+    border: 1px solid var(--ctl-border);
+    border-radius: var(--ctl-radius);
+    background: #fff;
+    color: #222;
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+  }
+
+  .filtersToggle svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linejoin: round;
+  }
+
+  .filtersToggle[aria-expanded="true"] {
+    border-color: #222;
+  }
+
+  .sortField {
+    flex: 1 1 0;
+    margin-left: 0;
+  }
+
+  .sortField > span {
+    display: none;
+  }
+
+  .sortSelect {
+    width: 100%;
+    min-width: 0;
+    height: 44px;
+  }
+
+  .filterSheet {
+    display: grid;
+    gap: 22px;
+    margin-top: 10px;
+    padding: 20px 18px 18px;
+    border: 1px solid var(--ctl-border, #d6d6d6);
+    border-radius: 4px;
+    background: #fff;
+  }
+
+  .filtersApply {
+    display: block;
+    height: 48px;
+    border: 0;
+    border-radius: 4px;
+    background: #171717;
+    color: #fff;
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+  }
+
+  .filterCheck {
+    padding: 8px 0;
   }
 }
