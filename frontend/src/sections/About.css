@@ -171,6 +171,15 @@
   --reel: 1;
 }
 
+/* rogi G2 (superelipsa) jak w reelMesh.ts; 18 px ścina róg tyle, co łuk koła 10 px.
+   Przeglądarki bez corner-shape zostają przy zwykłym łuku 10 px. */
+@supports (corner-shape: squircle) {
+  .about__frame {
+    border-radius: 18px;
+    corner-shape: squircle;
+  }
+}
+
 .about__photo {
   position: absolute;
   inset: 0;

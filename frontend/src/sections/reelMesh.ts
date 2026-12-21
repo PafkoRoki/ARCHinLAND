@@ -64,9 +64,15 @@ uniform float uDim;
 varying vec2 vUv;
 varying vec2 vWH;
 
-float sdRoundedBox(vec2 p, vec2 b, float r) {
-  vec2 q = abs(p) - b + r;
-  return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
+// Róg G2: superelipsa x^4 + y^4 = r^4 zamiast łuku koła. Na styku z prostą krawędzią krzywizna
+// wynosi 0, więc przejście jest płynne. Ten sam kształt co corner-shape: squircle w About.css.
+float sdSquircleBox(vec2 p, vec2 b, float r) {
+  vec2 q = (abs(p) - b + r) / r;
+  if (min(q.x, q.y) <= 0.0) return (max(q.x, q.y) - 1.0) * r;
+  vec2 q2 = q * q;
+  float l = sqrt(sqrt(dot(q2, q2)));
+  // dzielone przez długość gradientu: odległość w px, więc krawędź wygładza się równo na całym rogu
+  return (l - 1.0) * r / length(q2 * q / (l * l * l));
 }
 
 void main() {
@@ -81,7 +87,7 @@ void main() {
   color *= 1.0 - uDim * 0.26;
 
   // zaokrąglone rogi z wygładzoną krawędzią
-  float d = sdRoundedBox((vUv - 0.5) * vWH, vWH * 0.5, uRadius);
+  float d = sdSquircleBox((vUv - 0.5) * vWH, vWH * 0.5, uRadius);
   float alpha = clamp(0.5 - d, 0.0, 1.0);
   gl_FragColor = vec4(color, alpha);
 }
@@ -115,7 +121,7 @@ export function createReelMesh(canvas: HTMLCanvasElement, imageUrl: string, onRe
     uShow: { value: 0 },
     uTex: { value: null as Texture | null },
     uTexSize: { value: new Vector2(16, 9) },
-    uRadius: { value: 10 },
+    uRadius: { value: 18 }, // zasięg rogu; superelipsa 18 px ścina róg tyle, co łuk koła 10 px
     uDim: { value: 0 },
   }
   const material = new ShaderMaterial({ vertexShader, fragmentShader, uniforms, transparent: true, depthTest: false })
