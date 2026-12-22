@@ -44,11 +44,21 @@ import BorysSzeregowiecHover from '../assets/projekty/Borys-szeregowiec.0.jpg'
 /** Punkt na działce [m]: x w prawo, y w głąb działki. */
 export type Point = [number, number];
 
+/** Rysunek z podpisem, np. "Przekrój". */
+export interface Drawing {
+  src: string;
+  name: string;
+}
+
 export interface Project {
   id: string;
   name: string;
   slug: string;
-  category: "do 70m²" | "Tradycyjny" | "Stodoła" | "Parterowy" | "Strzecha";
+  // Etykieta na karcie. "do 70m²" tylko dla domów o pow. zabudowy do 70 m².
+  // Wersje z garażem, bliźniak i szeregowiec dostają swoją etykietę w withVariants.
+  category:
+    | "do 70m²" | "Tradycyjny" | "Stodoła" | "Parterowy" | "Strzecha"
+    | "Z garażem" | "Bliźniak" | "Szeregowiec";
 
   image: string;
   // Drugie zdjęcie na karcie w katalogu, pokazywane po najechaniu (to samo ujęcie). Opcjonalne.
@@ -81,11 +91,11 @@ export interface Project {
   roomsSummary?: string;
 
   // Zestawienie pomieszczeń per kondygnacja (sekcja "Rzuty").
-  // plan = obrazek rzutu (np. ErykImage2), extraArea = pow. całkowita w nawiasie.
+  // plan = obrazek rzutu, area = metraż (bez niego sama nazwa), extraArea = pow. całkowita w nawiasie.
   floorRooms?: {
     name: string; // "Parter", "Poddasze", "Piętro"...
     plan?: string;
-    rooms: { name: string; area: number; extraArea?: number }[];
+    rooms: { name: string; area?: number; extraArea?: number }[];
   }[];
 
   // Sekcja "Technologia i konstrukcja" (kąt dachu bierze się z roofAngle)
@@ -116,6 +126,8 @@ export interface Project {
   plotImage?: string;
   // Obrys zabudowy na schemacie działki [m]: punkty od lewego dolnego rogu działki, droga na dole.
   footprint?: Point[];
+  // Zadaszenia na schemacie działki [m], linia przerywana; łamane otwarte, kończą się na ścianach domu.
+  canopies?: Point[][];
 
   // Szacunkowe koszty budowy [zł], systemem zleconym: [minimalne, średnie] dla każdego etapu i rok wyceny.
   // Wyliczone z ilości w modelu Revit (arkusz "Kosztorys SSZ, dom z Catalog.rvt" na Dysku, folder 0_Projekty gotowe).
@@ -128,8 +140,8 @@ export interface Project {
 
   gallery: {
     visualizations: string[];
-    floorPlans: string[];
-    elevations: string[];
+    floorPlans: Drawing[]; // rysunki pod rzutami kondygnacji: dach, przekrój, aksonometrie
+    elevations: Drawing[];
   };
 
   // Pełny URL embed ze Sketchfaba (przycisk "Embed" -> skopiuj src z iframe),
@@ -152,6 +164,12 @@ export const VARIANTS: Variant[] = ["podstawowy", "garaz", "blizniak", "szeregow
 
 export const VARIANT_LABELS: Record<Variant, string> = {
   podstawowy: "Podstawowy",
+  garaz: "Z garażem",
+  blizniak: "Bliźniak",
+  szeregowiec: "Szeregowiec",
+};
+
+const VARIANT_CATEGORY: Record<Exclude<Variant, "podstawowy">, Project["category"]> = {
   garaz: "Z garażem",
   blizniak: "Bliźniak",
   szeregowiec: "Szeregowiec",
@@ -224,10 +242,25 @@ const OUTLINE_SIDE_WALLS: Outlines = {
   withGarage: [[0, -1], [0, 8.68], ...GARAGE_OUTLINE, [0.45, 0], [0.45, -1]],
 };
 
+// Zadaszenia z Catalog.dwg [m], warstwa "0_00 ZADASZENIE", ten sam punkt 0,0 co w obrysach.
+// Takie same w Eryku, Igorze, Borysie i Nastji: nad wejściem (z garażem sięga do garażu) i narożne nad tarasem.
+const CANOPY_ENTRANCE: Point[] = [[7.88, 0], [7.88, -1], [4.88, -1], [4.88, 0]];
+const CANOPY_ENTRANCE_GARAGE: Point[] = [[11.54, -1], [4.88, -1], [4.88, 0]];
+const CANOPY_TERRACE: Point[] = [[0, 4.68], [-1.5, 4.68], [-1.5, 10.48], [3.3, 10.48], [3.3, 8.68]];
+// Szeregowiec: lewa ściana stoi w granicy, więc zostaje tylko część za domem.
+const CANOPY_TERRACE_ROW: Point[] = [[0, 8.68], [0, 10.48], [3.3, 10.48], [3.3, 8.68]];
+
+const CANOPIES: Record<Variant, Point[][]> = {
+  podstawowy: [CANOPY_ENTRANCE, CANOPY_TERRACE],
+  garaz: [CANOPY_ENTRANCE_GARAGE, CANOPY_TERRACE],
+  blizniak: [CANOPY_ENTRANCE_GARAGE, CANOPY_TERRACE],
+  szeregowiec: [CANOPY_ENTRANCE_GARAGE, CANOPY_TERRACE_ROW],
+};
+
 /** Ustawia obrys na działce: front domu 4 m od drogi, lewa ściana 4 m od granicy (w szeregowcu w granicy). */
-const placeOnPlot = (outlines: Outlines, variant: Variant): Point[] => {
+const placeOnPlot = (points: Point[], variant: Variant): Point[] => {
   const left = variant === "szeregowiec" ? 0 : 4;
-  return (variant === "podstawowy" ? outlines.basic : outlines.withGarage).map(([x, y]): Point => [x + left, y + 4]);
+  return points.map(([x, y]): Point => [x + left, y + 4]);
 };
 
 /**
@@ -247,6 +280,7 @@ function withVariants(
       variant === "podstawowy"
         ? {}
         : {
+            category: VARIANT_CATEGORY[variant],
             garage: 1,
             garageArea: GARAGE_USABLE_AREA,
             buildingArea: base.buildingAreaWithGarage,
@@ -261,7 +295,8 @@ function withVariants(
       ...base,
       ...own,
       ...MIN_PLOT[variant],
-      footprint: placeOnPlot(outlines, variant),
+      footprint: placeOnPlot(variant === "podstawowy" ? outlines.basic : outlines.withGarage, variant),
+      canopies: CANOPIES[variant].map((canopy) => placeOnPlot(canopy, variant)),
       ...overrides[variant],
       id: base.id + VARIANT_ID[variant],
       name: base.name + VARIANT_NAME[variant],
@@ -277,7 +312,7 @@ export const projects: Project[] = [
     id: "d-002",
     name: "DAREK",
     slug: "darek",
-    category: "do 70m²",
+    category: "Stodoła",
     image: DarekImage1,
     imageHover: DarekHover,
     usableArea: 91.09,
@@ -355,22 +390,44 @@ export const projects: Project[] = [
     gallery: {
       visualizations: [ErykThumb, ErykBok, ErykSalon],
       floorPlans: [
-        "/projekty/eryk/rysunki/01.webp",  // Rzut parteru
-        "/projekty/eryk/rysunki/03.webp",  // Rzut piętra
-        "/projekty/eryk/rysunki/05.webp",  // Rzut dachu
-        "/projekty/eryk/rysunki/02.webp",  // Aksonometria parteru
-        "/projekty/eryk/rysunki/04.webp",  // Aksonometria piętra
-        "/projekty/eryk/rysunki/06.webp",  // Przekrój
-        "/projekty/eryk/rysunki/07.webp",  // Aksonometria 3D z przekrojem
+        { src: "/projekty/eryk/rysunki/05.webp", name: "Rzut dachu" },
+        { src: "/projekty/eryk/rysunki/06.webp", name: "Przekrój" },
+        { src: "/projekty/eryk/rysunki/07.webp", name: "Przekrój 3D" },
+        { src: "/projekty/eryk/rysunki/02.webp", name: "Aksonometria parteru" },
+        { src: "/projekty/eryk/rysunki/04.webp", name: "Aksonometria piętra" },
+        { src: "/projekty/eryk/rysunki/12.webp", name: "Widok z góry" },
       ],
       elevations: [
-        "/projekty/eryk/rysunki/08.webp",  // Elewacja 1
-        "/projekty/eryk/rysunki/09.webp",  // Elewacja 2
-        "/projekty/eryk/rysunki/10.webp",  // Elewacja 3
-        "/projekty/eryk/rysunki/11.webp",  // Elewacja 4
-        "/projekty/eryk/rysunki/12.webp",  // Aksonometria zewnętrzna
+        { src: "/projekty/eryk/rysunki/08.webp", name: "Elewacja 1" },
+        { src: "/projekty/eryk/rysunki/09.webp", name: "Elewacja 2" },
+        { src: "/projekty/eryk/rysunki/10.webp", name: "Elewacja 3" },
+        { src: "/projekty/eryk/rysunki/11.webp", name: "Elewacja 4" },
       ],
     },
+    // metraże pomieszczeń do uzupełnienia (area)
+    floorRooms: [
+      {
+        name: "Parter",
+        plan: "/projekty/eryk/rysunki/01.webp",
+        rooms: [
+          { name: "Salon z jadalnią i kuchnią" },
+          { name: "Łazienka" },
+          { name: "Hol" },
+          { name: "Wiatrołap" },
+        ],
+      },
+      {
+        name: "Piętro",
+        plan: "/projekty/eryk/rysunki/03.webp",
+        rooms: [
+          { name: "Sypialnia" },
+          { name: "Sypialnia" },
+          { name: "Sypialnia" },
+          { name: "Łazienka" },
+          { name: "Hol" },
+        ],
+      },
+    ],
     drawingsPdfUrl: "/projekty/eryk/Eryk-rysunki.pdf",
   }, OUTLINE_PLAIN, {
     garaz: { ...photo(ErykGarazThumb, ErykSalon), imageHover: ErykGarazHover, sketchfabUrl: sketchfab("27db819af7ed47c5a51f2d3c60287f42") },
