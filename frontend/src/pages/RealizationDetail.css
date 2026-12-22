@@ -73,6 +73,13 @@
   background: #eaeaea;
 }
 
+/* pionowe rysunki: węższe i wyśrodkowane, żeby na komputerze nie ciągnęły się przez kilka ekranów */
+.realizationDetail__gallery img.isPortrait {
+  max-width: 760px;
+  margin-inline: auto;
+  background: none;
+}
+
 .realizationDetail__description {
   margin-top: 40px;
 }
