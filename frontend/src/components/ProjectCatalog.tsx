@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { costFrom, developerCost, type Project } from "../data/projects";
 import { liquidReveal } from "../lib/liquidReveal";
@@ -272,7 +272,7 @@ export function ProjectCatalog({
   );
 
   return (
-    <section className="catalog">
+    <section className={`catalog${hideHeader ? " catalog--inline" : ""}`}>
       {!hideHeader && <header className="catalogHeader">
         <div>
           <span className="catalogEyebrow">
@@ -463,7 +463,15 @@ function ProjectCard({
           />
         )}
         <div className="projectImageOverlay">
-          <span>{project.category}</span>
+          <span>
+            {/* etykieta jest wielkimi literami, ale jednostka zawsze małą: "DO 70m²" */}
+            {project.category.split("m²").map((part, i) => (
+              <Fragment key={i}>
+                {i > 0 && <span className="unit">m²</span>}
+                {part}
+              </Fragment>
+            ))}
+          </span>
         </div>
       </div>
 

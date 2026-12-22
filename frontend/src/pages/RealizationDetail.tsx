@@ -58,7 +58,7 @@ export default function RealizationDetail() {
             key={src + i}
             src={src}
             srcSet={srcsetOf(src) || undefined}
-            sizes={isPortrait(src) ? '(min-width: 800px) 760px, 100vw' : '(min-width: 1500px) 1400px, 100vw'}
+            sizes={isPortrait(src) ? '(min-width: 800px) 760px, 100vw' : '(min-width: 1488px) 1440px, 100vw'}
             width={sizeOf(src)?.width}
             height={sizeOf(src)?.height}
             className={isPortrait(src) ? 'isPortrait' : undefined}

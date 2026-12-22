@@ -50,8 +50,8 @@
 .projectGate__input {
   width: 100%;
   padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-radius: 0;
+  border: 1px solid var(--ctl-border);
+  border-radius: var(--ctl-radius);
   background: var(--white);
   color: var(--black);
   font: inherit;
@@ -88,8 +88,7 @@
 }
 
 .projectGate__actions .btn:disabled:hover {
-  background: var(--white);
-  color: var(--black);
+  border-color: var(--ctl-border);
 }
 
 .projectGate__back {

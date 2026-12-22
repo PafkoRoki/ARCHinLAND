@@ -30,7 +30,12 @@
   --border: #2d2d2d; /* JEDEN kolor wszystkich krawędzi, linii i ramek przycisków */
   --border-inverse: rgba(236, 240, 239, 0.35); /* linie na ciemnym tle (stopka #2d2d2d): 1px, przygaszone, żeby nie "puchły" */
   --line: var(--border); /* starsza nazwa, zostawiona dla zgodności */
-  --btn-pad: 12px 20px;
+  /* przyciski, pola i zakładki: jeden wygląd na całej stronie, wzięty z paska filtrów w katalogu */
+  --ctl-h: 40px;
+  --ctl-radius: 4px;
+  --ctl-border: #d6d6d6;
+  --ctl-active: #171717;
+  --btn-pad: 0 16px;
   --faint: rgba(45, 45, 45, 0.7); /* drobny tekst pomocniczy — 0.7 daje kontrast ~4.9:1 na --bg (WCAG AA) */
 
   --radius: 24px;
@@ -46,12 +51,21 @@
   --fs-body: clamp(0.95rem, 1.1vw, 1.1rem);
   --fs-label: 12px;
 
-  --container: 1440px;
-  --gutter: clamp(20px, 4vw, 64px);
-  --section-pad: clamp(64px, 10vw, 140px);
-  --head-gap: clamp(40px, 6vw, 80px); /* odstęp nagłówek sekcji → treść */
+  /* układ katalogu na całej stronie: treść do 1440 px, 24 px od krawędzi i między kafelkami (telefon 16 px) */
+  --gutter: 24px;
+  --container: calc(1440px + 2 * var(--gutter));
+  --tile-gap: var(--gutter);
+  --section-pad: clamp(64px, 7vw, 100px);
+  --head-gap: 48px; /* odstęp nagłówek sekcji → treść */
 
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (max-width: 800px) {
+  :root {
+    --gutter: 16px;
+    --head-gap: 30px;
+  }
 }
 
 /* -------------------------------------------------- */
@@ -142,7 +156,7 @@ button {
   cursor: pointer;
 }
 
-/* styl marki: przyciski i pola kanciaste, zero zaokrągleń, ten sam krój co strona */
+/* reset przeglądarki; róg przycisków i pól (--ctl-radius) nadają ich klasy */
 button,
 input,
 select,
@@ -176,14 +190,12 @@ textarea {
   z-index: 10001;
   width: auto;
   height: auto;
-  padding: var(--btn-pad);
+  padding: 10px 16px;
   clip: auto;
   background: var(--white);
-  border: 1px solid var(--border);
-  font-size: var(--fs-label);
-  font-weight: 700;
-  letter-spacing: normal; /* bez rozstrzelonych liter */
-  text-transform: uppercase;
+  border: 1px solid var(--ctl-border);
+  border-radius: var(--ctl-radius);
+  font-size: 14px;
 }
 
 /* -------------------------------------------------- */
@@ -246,34 +258,44 @@ textarea {
   text-transform: uppercase;
 }
 
+/* jednostki (m²) zawsze małą literą, także w tekście pisanym wielkimi */
+.unit {
+  text-transform: none;
+}
+
 /* -------------------------------------------------- */
 /* Buttons / controls                                  */
 /* -------------------------------------------------- */
 /* Jeden wygląd wszystkich przycisków: .btn.
-   Te same wartości mają .sm-toggle (MENU), .detailsButton i zakładki w ProjectDetail. */
+   Te same wartości mają .sm-toggle (Menu) i filtry w katalogu (ProjectCatalog.css). */
 .btn {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
+  min-height: var(--ctl-h);
   padding: var(--btn-pad);
-  border: 1px solid var(--border);
-  border-radius: 0;
+  border: 1px solid var(--ctl-border);
+  border-radius: var(--ctl-radius);
   background: var(--white);
   color: var(--black);
   font-family: var(--font-body);
-  font-size: var(--fs-label);
-  font-weight: 700;
-  letter-spacing: normal; /* bez rozstrzelonych liter */
+  font-size: 14px;
+  font-weight: 400;
   line-height: 1;
-  text-transform: uppercase;
-  transition: background 0.25s var(--ease), color 0.25s var(--ease);
+  transition: background 0.25s var(--ease), color 0.25s var(--ease), border-color 0.25s var(--ease);
   white-space: nowrap;
   cursor: pointer;
 }
 
-.btn:hover,
+@media (hover: hover) {
+  .btn:hover {
+    border-color: var(--ctl-active);
+  }
+}
+
 .btn.isActive {
-  background: var(--black);
+  border-color: var(--ctl-active);
+  background: var(--ctl-active);
   color: var(--white);
 }
 
@@ -301,19 +323,20 @@ textarea {
   align-items: baseline;
   justify-content: space-between;
   gap: 16px 32px;
-  margin-bottom: clamp(24px, 3vw, 40px);
+  margin-bottom: var(--head-gap);
 }
 
+/* jak nagłówek katalogu (.catalogHeader h1) */
 .section-head__title {
-  font-size: clamp(2rem, 4.5vw, 4rem);
-  font-weight: 400;
-  line-height: 1;
-  letter-spacing: -0.03em;
+  font-size: clamp(38px, 5vw, 68px);
+  font-weight: 500;
+  line-height: 0.95;
+  letter-spacing: -0.045em;
   text-wrap: balance;
 }
 
 /* sekcje na grafitowym tle (Opinie, Kontakt) nie mają klasy .section — nagłówek sam robi odstęp od góry */
 .reviews .section-head,
 .contact .section-head {
-  padding-top: clamp(56px, 8vw, 112px);
+  padding-top: var(--section-pad);
 }

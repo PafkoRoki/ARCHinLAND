@@ -1,8 +1,8 @@
-/* mir.no-style work grid — larger gaps, clean layout */
+/* siatka realizacji: odstępy między kafelkami jak w katalogu projektów */
 .mir-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 24px;
+  gap: var(--tile-gap);
 }
 
 .mir-grid__item {
@@ -83,7 +83,6 @@
 @media (max-width: 768px) {
   .mir-grid {
     grid-template-columns: 1fr;
-    gap: 16px;
   }
 
   .mir-grid__item,
