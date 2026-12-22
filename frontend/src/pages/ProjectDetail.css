@@ -6,9 +6,9 @@
 .projectDetail {
   --pd-line: #d9d9d9;
   --pd-muted: #666;
-  --pd-radius: 4px;
-  --pd-side: 24px;
-  --pd-width: min(1200px, calc(100% - 2 * var(--pd-side)));
+  --pd-radius: var(--ctl-radius);
+  --pd-side: var(--gutter);
+  --pd-width: calc(min(100%, var(--container)) - 2 * var(--gutter)); /* jak katalog */
   --pd-nav: 64px; /* wysokość paska sekcji */
   width: 100%;
   padding-bottom: 120px;
@@ -769,7 +769,6 @@
 
 @media (max-width: 860px) {
   .projectDetail {
-    --pd-side: 16px;
     padding-bottom: 72px;
   }
 

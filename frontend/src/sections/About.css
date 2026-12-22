@@ -30,9 +30,9 @@
   /* maksimum = 5.4% szerokości kontenera (1440 px): na szerokim ekranie nagłówek nie rośnie
      ponad treść i pierwsza linijka się nie łamie */
   font-size: clamp(2.4rem, 5.4vw, 4.85rem);
-  font-weight: 400;
+  font-weight: 500;
   line-height: 1;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.045em;
   color: var(--black);
 }
 

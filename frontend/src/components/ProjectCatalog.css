@@ -1,8 +1,16 @@
+/* szerokość i marginesy boczne wspólne dla całej strony: --container i --gutter z globals.css */
 .catalog {
-  width: min(1440px, calc(100% - 48px));
+  width: 100%;
+  max-width: var(--container);
   margin: 0 auto;
-  padding: 72px 0 100px;
+  padding: 72px var(--gutter) 100px;
   color: #171717;
+}
+
+/* w sekcji Projekty na stronie głównej szerokość daje już .container */
+.catalog--inline {
+  max-width: none;
+  padding: 0;
 }
 
 .catalogHeader {
@@ -58,9 +66,6 @@
 
 .catalogToolbar {
   /* pasek filtrów w układzie jak na extradom.pl: wyszukiwarka, przyciski z panelami, sortowanie */
-  --ctl-h: 40px;
-  --ctl-radius: 4px;
-  --ctl-border: #d6d6d6;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -341,8 +346,7 @@
 .projectsGrid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 2px;
-  background: #e5e5e5;
+  gap: var(--tile-gap);
 }
 
 .projectCard {
@@ -599,7 +603,6 @@
 @media (max-width: 700px) {
   .projectsGrid {
     grid-template-columns: 1fr;
-    gap: 1px;
   }
 
   .projectImage {
@@ -609,8 +612,11 @@
 
 @media (max-width: 800px) {
   .catalog {
-    width: min(100% - 28px, 600px);
-    padding: 45px 0 70px;
+    padding: 45px var(--gutter) 70px;
+  }
+
+  .catalog--inline {
+    padding: 0;
   }
 
   .catalogHeader {
@@ -624,10 +630,6 @@
 }
 
 @media (max-width: 520px) {
-  .catalog {
-    width: calc(100% - 20px);
-  }
-
   .projectContent {
     padding: 20px;
   }
