@@ -410,15 +410,9 @@
   flex-direction: column;
   justify-content: flex-end;
   padding: 0;
-  opacity: 0;
-  transition: opacity 0.4s ease;
 }
 
-.projectCard:hover .projectImageOverlay {
-  opacity: 1;
-}
-
-/* Category badge - hidden by default, shown on hover */
+/* Etykieta kategorii, widoczna od razu */
 .projectImageOverlay > span {
   position: absolute;
   top: 20px;
@@ -430,14 +424,6 @@
   font-weight: 700;
   letter-spacing: normal; /* bez rozstrzelonych liter */
   text-transform: uppercase;
-  opacity: 0;
-  transform: translateY(-10px);
-  transition: all 0.3s ease 0.1s;
-}
-
-.projectCard:hover .projectImageOverlay > span {
-  opacity: 1;
-  transform: translateY(0);
 }
 
 /* Content area - minimal */
