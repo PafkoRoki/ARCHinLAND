@@ -4,6 +4,11 @@ import { projects, sizeOf, srcsetOf } from '../data/realizations'
 import { scrollToTarget } from '../lib/scrollToTarget'
 import './RealizationDetail.css'
 
+const isPortrait = (src: string) => {
+  const size = sizeOf(src)
+  return !!size && size.height > size.width
+}
+
 export default function RealizationDetail() {
   const { slug } = useParams<{ slug: string }>()
   const index = projects.findIndex((p) => p.slug === slug)
@@ -53,9 +58,10 @@ export default function RealizationDetail() {
             key={src + i}
             src={src}
             srcSet={srcsetOf(src) || undefined}
-            sizes="(min-width: 1500px) 1400px, 100vw"
+            sizes={isPortrait(src) ? '(min-width: 800px) 760px, 100vw' : '(min-width: 1500px) 1400px, 100vw'}
             width={sizeOf(src)?.width}
             height={sizeOf(src)?.height}
+            className={isPortrait(src) ? 'isPortrait' : undefined}
             alt={`${project.name}, zdjęcie ${i + 1} z ${images.length}, ${project.location}`}
             loading={i === 0 ? 'eager' : 'lazy'}
             decoding="async"
