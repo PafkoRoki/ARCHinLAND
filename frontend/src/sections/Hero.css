@@ -23,17 +23,17 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  /* dom na 80% wielkości (tło filmu jest takie jak strony, więc brzegi zmniejszonego filmu nie widać) */
-  transform: scale(0.8);
+  /* dom na 70% wielkości (tło filmu jest takie jak strony, więc brzegi zmniejszonego filmu nie widać) */
+  transform: scale(0.7);
 }
 
-/* ekran pionowy (telefon): film szerszy niż ekran i wyśrodkowany, żeby dom zajął prawie całą szerokość */
+/* ekran pionowy (telefon): film szerszy niż ekran i wyśrodkowany, żeby dom zajął większość szerokości */
 @media (max-aspect-ratio: 1/1) {
   .hero__video {
     inset: auto;
     top: 50%;
     left: 50%;
-    width: 152%; /* 80% z 190% */
+    width: 126%; /* mieści się też cień po prawej */
     max-width: none; /* globalny reset ogranicza filmy do 100% */
     height: auto;
     transform: translate(-50%, -50%);
