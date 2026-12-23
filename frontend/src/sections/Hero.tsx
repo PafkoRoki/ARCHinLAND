@@ -11,7 +11,8 @@ import './Hero.css'
 //  3. gdy film nie zdąży w HERO_VIDEO_MAX_WAIT_MS (wolne łącze), przerywamy jego pobieranie
 //     i pokazujemy plakat z gotowym domem (bez późnego przeskoku do pustej klatki).
 // Przy ograniczonym ruchu albo zablokowanym odtwarzaniu też zostaje sam plakat.
-const POSTER = '/hero/archinland-hero-poster.jpg'
+// nowy film = nowa nazwa pliku (przeglądarki trzymają stary kilka godzin)
+const POSTER = '/hero/archinland-hero-2-poster.jpg'
 const PLAY_DELAY_MS = 600 // film rusza chwilę po wczytaniu, gdy fala już odsłania Hero
 
 export default function Hero() {
@@ -90,8 +91,8 @@ export default function Hero() {
           preload="auto"
           disablePictureInPicture
         >
-          <source src="/hero/archinland-hero.webm" type="video/webm" />
-          <source src="/hero/archinland-hero.mp4" type="video/mp4" />
+          <source src="/hero/archinland-hero-2.webm" type="video/webm" />
+          <source src="/hero/archinland-hero-2.mp4" type="video/mp4" />
         </video>
         <canvas ref={canvasRef} className="hero__video hero__grain" />
       </div>

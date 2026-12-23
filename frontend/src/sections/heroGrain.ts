@@ -93,7 +93,7 @@ export function createHeroGrain(
     const box = canvas.parentElement?.getBoundingClientRect()
     if (!box) return
     const dpr = Math.min(window.devicePixelRatio || 1, 2)
-    const shownW = portrait.matches ? box.width * 1.52 : Math.max(box.width, (box.height * VIDEO_W) / VIDEO_H) * 0.8
+    const shownW = portrait.matches ? box.width * 1.26 : Math.max(box.width, (box.height * VIDEO_W) / VIDEO_H) * 0.7
     const w = Math.round(Math.min(VIDEO_W, shownW * dpr))
     canvas.width = w
     canvas.height = Math.round((w * VIDEO_H) / VIDEO_W)
