@@ -165,6 +165,7 @@ export function ProjectDetail({ projects }: ProjectDetailProps) {
     ["Powierzchnia strychu", m2(project.atticArea)],
     ["Powierzchnia tarasu", m2(project.terraceArea)],
     ["Powierzchnia zabudowy", m2(project.buildingArea)],
+    ["Wymiary budynku", project.houseSize && `${project.houseSize.map((side) => num(side)).join("\u00a0×\u00a0")}\u00a0m`],
     ["Powierzchnia całkowita", m2(project.totalArea)],
     ["Powierzchnia netto", m2(project.netArea)],
     ["Powierzchnia dachu", m2(project.roofArea)],

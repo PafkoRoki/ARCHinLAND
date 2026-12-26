@@ -118,6 +118,7 @@ export interface Project {
   netArea?: number;
   roofArea?: number;
   heatedVolume?: number;
+  houseSize?: [number, number]; // wymiary budynku po obrysie ścian [m]
   buildingHeight?: number;
   eavesHeight?: number;
 
@@ -343,7 +344,8 @@ export const projects: Project[] = [
     image: DorotaImage1,
     imageHover: DorotaHover,
     usableArea: 144.72,
-    buildingArea: 81.36,
+    buildingArea: 82.80, // 7,20 x 11,50 m
+    houseSize: [7.2, 11.5],
     residentialArea: 144.72,
     totalArea: 93.77,
     floors: 2,
@@ -351,8 +353,10 @@ export const projects: Project[] = [
     roofType: "▲",
     roofAngle: 45,
     garage: 0,
-    plotWidth: 20,
-    plotLength: 28,
+    // Dłuższy bok z wejściem stoi od drogi. Ze wszystkich stron są okna, więc po 4 m do każdej granicy.
+    plotWidth: 19.5,
+    plotLength: 15.2,
+    footprint: [[4, 4], [4, 11.2], [15.5, 11.2], [15.5, 4]],
     standard: "WT 2021",
     sketchfabUrl: "https://sketchfab.com/models/3dec385d67934b17b1039550c07298e1/embed?autostart=0&annotations_visible=0&preload=0&transparent=0&ui_theme=dark",
     gallery: {
@@ -360,6 +364,20 @@ export const projects: Project[] = [
       floorPlans: [],
       elevations: [],
     },
+    // metraże pomieszczeń (area) i rzut poddasza do uzupełnienia
+    floorRooms: [
+      {
+        name: "Parter",
+        plan: "/projekty/dorota/rysunki/01.webp",
+        rooms: [
+          { name: "Salon z jadalnią i kuchnią" },
+          { name: "Sypialnia" },
+          { name: "Łazienka" },
+          { name: "Wiatrołap" },
+          { name: "Schowek pod schodami" },
+        ],
+      },
+    ],
   },
 
   ...withVariants({
